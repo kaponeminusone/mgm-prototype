@@ -9,12 +9,14 @@ namespace MM
     /// </summary>
     public class Companion : MonoBehaviour
     {
-        enum St { Hidden, Entering, Idle, Pet, Leaving }
+        enum St { Hidden, Entering, Idle, Pet, Leaving, Falling }
 
         public bool Visible => _st != St.Hidden;
         public bool Posing { get; set; }
         /// <summary>Si entra sola al detectar a una persona (la sesión lo permite solo en "Fiesta del Caribe").</summary>
         public bool AutoSummon { get; set; } = true;
+        /// <summary>Altura del piso en mundo (en las historias sube para quedar sobre las olas y encima de los subtítulos).</summary>
+        public float FloorY { get => _floorY; set => _floorY = value; }
 
         St _st = St.Hidden;
         float _stT;
@@ -32,6 +34,8 @@ namespace MM
         int _dir = 1;
         float _walk, _walkPhase, _blinkT = 2f, _bobT = 3f, _petHold, _petCool, _absentT, _poseW, _yaw = 25f;
         bool _hasPerson;
+        float _dropY, _dropV;
+        int _bounces;
 
         public void Init(KioskConfig cfg, VisionClient vis, SkeletonOverlay sk, CartagenaFrame frame, CameraFeed feed)
         {
@@ -118,10 +122,23 @@ namespace MM
 
         public void Dismiss()
         {
+            if (_st != St.Hidden && _st != St.Leaving) Debug.Log($"[MM] iguana se va (estado {_st})");
             if (_st == St.Hidden || _st == St.Leaving) return;
             float edge = _feed.QuadW / 2f + 3.5f * _scale;
             _targetX = _x < 0 ? -edge : edge;
             Set(St.Leaving);
+        }
+
+        /// <summary>Entrada sorpresa: cae desde arriba junto a la persona, rebota y se queda (historia de las iguanas).</summary>
+        public void DropIn()
+        {
+            ReadPerson();
+            ChooseTarget();
+            _x = _targetX;
+            _dropY = 16f; _dropV = 0; _bounces = 0;
+            _root.gameObject.SetActive(true);
+            Set(St.Falling);
+            Debug.Log($"[MM] iguana cae en x={_x:0.0} (persona {_personX:0.0}, escala {_scale:0.00})");
         }
 
         public void Toggle() { if (Visible && _st != St.Leaving) Dismiss(); else Summon(); }
@@ -195,7 +212,18 @@ namespace MM
             // caminar hacia el objetivo
             float speed = 2.4f * _scale;
             float dx = _targetX - _x;
-            bool moving = Mathf.Abs(dx) > 0.05f && _st != St.Pet && !Posing;
+            bool moving = Mathf.Abs(dx) > 0.05f && _st != St.Pet && _st != St.Falling && !Posing;
+            if (_st == St.Falling)
+            {
+                _dropV -= 34f * dt;
+                _dropY += _dropV * dt;
+                if (_dropY <= 0)
+                {
+                    _dropY = 0;
+                    if (_dropV < -5f && _bounces < 2) { _dropV = -_dropV * 0.32f; _bounces++; _frame.Burst(new Vector3(_x, _floorY + 0.3f, -2.5f), 18); }
+                    else { _dropV = 0; Set(St.Idle); _petCool = 1f; _frame.Hearts(HeadWorld, 3); }
+                }
+            }
             if (moving)
             {
                 _x += Mathf.Sign(dx) * Mathf.Min(Mathf.Abs(dx), speed * dt);
@@ -245,7 +273,8 @@ namespace MM
 
             float targetYaw = _dir > 0 ? Mathf.Lerp(25f, 62f, _poseW) : Mathf.Lerp(155f, 118f, _poseW);
             _yaw = Mathf.LerpAngle(_yaw, targetYaw, dt * 6f);
-            _root.SetPositionAndRotation(new Vector3(_x, _floorY, -2f), Quaternion.Euler(0, _yaw, 0));
+            float tumble = _st == St.Falling && _bounces == 0 ? Mathf.Sin(_stT * 7f) * 25f : 0f;
+            _root.SetPositionAndRotation(new Vector3(_x, _floorY + _dropY * _scale, -2f), Quaternion.Euler(0, _yaw, tumble));
             _root.localScale = Vector3.one * _scale;
 
             // cuerpo: rebote al caminar, respiración, salto feliz, erguirse al posar

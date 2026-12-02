@@ -15,7 +15,7 @@ namespace MM
     {
         public enum S { Attract, Language, Choose, Consent, Position, Live, Countdown, Review, Deliver, Survey, Goodbye }
 
-        public enum Exp { Party, Story, Outfit }
+        public enum Exp { Party, Story, Outfit, Iguana }
 
         public S State { get; private set; } = S.Attract;
         public Exp Experience { get; private set; } = Exp.Party;
@@ -34,6 +34,12 @@ namespace MM
         Garment _garment;
         PaperPortal _portal;
         PopupBook _book;
+        VueltiaoHat _hat;
+        AttractScene[] _scenes;
+        int _sceneIdx = -1;
+        AttractScene Scene => _sceneIdx >= 0 ? _scenes[_sceneIdx] : null;
+        float _hatPhaseT = -1;
+        VisualElement _audioIcon;
         VisualElement _cloud;
         Label _cloudTitle, _cloudSub;
         VisualElement _root, _screen, _controls, _top, _side;
@@ -47,8 +53,10 @@ namespace MM
         readonly List<float> _survey = new List<float>();
 
         public void Init(KioskConfig cfg, VisionClient vis, Companion companion, PhotoBooth photo, CartagenaFrame frame,
-            StoryDirector story, Garment garment, PaperPortal portal, PopupBook book)
+            StoryDirector story, Garment garment, PaperPortal portal, PopupBook book, VueltiaoHat hat, AttractScene[] scenes)
         {
+            _hat = hat; _scenes = scenes;
+            story.Finished += () => { if (Experience == Exp.Iguana && State == S.Live) { _hatPhaseT = 0; Build(); } };
             _cfg = cfg; _vis = vis; _companion = companion; _photo = photo; _frame = frame; _story = story; _garment = garment;
             _portal = portal; _book = book;
             _book.OnChanged += i => UpdateCloud(i);
@@ -112,20 +120,36 @@ namespace MM
         /// <summary>Enciende o apaga lo propio de cada experiencia según el estado.</summary>
         void ApplyExperience(S s)
         {
-            _photo.WithCompanion = Experience == Exp.Party;
-            bool party = Experience == Exp.Party && (s == S.Live || s == S.Countdown || s == S.Review);
+            bool live = s == S.Live || s == S.Countdown || s == S.Review;
+            _photo.WithCompanion = Experience == Exp.Party || Experience == Exp.Iguana;
+            bool party = Experience == Exp.Party && live;
             _companion.AutoSummon = party;
-            if (!party) _companion.Dismiss();
+            _companion.FloorY = Experience == Exp.Iguana && live ? -6.2f : -8.2f;
+            if (!party && !(Experience == Exp.Iguana && live)) _companion.Dismiss();
 
-            // Viaje a 1741: la historia corre en vivo y sigue durante la cuenta
-            bool story = Experience == Exp.Story && (s == S.Live || s == S.Countdown);
-            if (story && !_story.Playing && _story.Index < 0) _story.Play(_lang);
+            // historias: "Viaje a 1741" e "Iguanas y vueltiao" corren en vivo (y la de 1741 sigue en la cuenta)
+            bool storyExp = Experience == Exp.Story || Experience == Exp.Iguana;
+            bool story = storyExp && (s == S.Live || s == S.Countdown);
+            if (story && !_story.Playing && _story.Index < 0 && s == S.Live && _hatPhaseT < 0)
+                _story.Play(Experience == Exp.Iguana ? StoryDirector.Iguanas : StoryDirector.Siege, _lang);
             else if (!story && _story.Index >= 0) _story.Stop();
+            if (!(Experience == Exp.Iguana && live)) { if (_hat.State != VueltiaoHat.St.Hidden) _hat.Hide(); }
+            if (s != S.Live && s != S.Countdown) _hatPhaseT = -1;
 
             // portal de papel al recibir y al despedir; libro pop-up para elegir; marco de fiesta solo en la experiencia
-            if (s == S.Attract || s == S.Language || s == S.Goodbye) _portal.Show(); else _portal.Hide();
+            // escena de bienvenida (C1–C4): rota en cada atracción y vuelve en la despedida; al avanzar se dispersa
+            _portal.Hide();
+            if (s == S.Attract)
+            {
+                Scene?.HideNow();
+                _sceneIdx = _cfg.attractScene >= 0 ? _cfg.attractScene % _scenes.Length : (_sceneIdx + 1) % _scenes.Length;
+                Scene.Show();
+                Debug.Log($"[MM] escena de bienvenida: {Scene.Name}");
+            }
+            else if (s == S.Goodbye) { if (Scene != null && !Scene.Visible) Scene.Show(); }
+            else if (Scene != null && Scene.Visible) Scene.Disperse();
             if (s == S.Choose) { if (!_book.Visible) _book.Show((int)Experience); } else if (_book.Visible) _book.Hide();
-            bool frame = _frameWanted && Experience != Exp.Story && (s == S.Live || s == S.Countdown || s == S.Review);
+            bool frame = _frameWanted && !storyExp && live;
             if (frame != _frame.Visible) _frame.SetVisible(frame);
 
             // Traje de época: puesto desde que empieza en vivo hasta revisar la foto
@@ -188,6 +212,7 @@ namespace MM
                 case "dismiss": _companion.Dismiss(); break;
                 case "pet": _companion.Pet(); break;
                 case "book.next": _book.Turn(1); break;
+                case "scene.next": if (State == S.Attract) { _cfg.attractScene = -1; Go(S.Attract); } break;
                 case "book.prev": _book.Turn(-1); break;
                 case "book.choose": if (State == S.Choose) Choose((Exp)_book.Index); break;
                 default:
@@ -253,7 +278,9 @@ namespace MM
             if (State == S.Deliver && _stateT > 30f) Go(S.Survey);
 
             if (State == S.Position) UpdateMeter();
-            if (State == S.Live && Experience == Exp.Story) UpdateStoryPanel();
+            if (State == S.Live && (Experience == Exp.Story || Experience == Exp.Iguana)) UpdateStoryPanel();
+            UpdateAudioIcon();
+            if (State == S.Live && Experience == Exp.Iguana) UpdateHatPhase(dt);
             if (State == S.Attract && PressBegan() && _stateT > 0.8f) Next();   // en la atracción, cualquier toque
             if (_cloudFront != null && _cloudFront.panel != null)
             {
@@ -298,7 +325,7 @@ namespace MM
         void Build()
         {
             _root.Clear();
-            _cloud = null; _cloudTitle = _cloudSub = null; _cloudBack = _cloudFront = null;
+            _cloud = null; _cloudTitle = _cloudSub = null; _cloudBack = _cloudFront = null; _audioIcon = null;
             _screen = new VisualElement { pickingMode = PickingMode.Ignore };
             _screen.style.position = Position.Absolute;
             _screen.style.left = 0; _screen.style.right = 0; _screen.style.top = 0; _screen.style.bottom = 0;
@@ -391,6 +418,11 @@ namespace MM
                     {
                         case Exp.Party: Chip(T("acaricia a la iguana · mano arriba = confeti", "pet the iguana · hand up = confetti")); break;
                         case Exp.Story: BuildStoryPanel(); break;
+                        case Exp.Iguana:
+                            if (_hatPhaseT < 0) BuildStoryPanel();
+                            else Chip(_hatPhaseT >= 1000f ? T("¡Posa con tu sombrero!", "Pose with your hat!")
+                                                           : T("quítatelo con la mano · súbelo para ponértelo", "take it off with your hand · raise it to put it on"));
+                            break;
                         case Exp.Outfit: Chip(T("muévete: el traje te sigue", "move: the outfit follows you")); break;
                     }
                     Rail(_consent ? T("Foto", "Photo") : T("Terminar", "Finish"), Coral, Next, right: true, slot: 2);
@@ -443,6 +475,56 @@ namespace MM
                     Cloud(T("¡Gracias!", "Thank you!"), T("Busca la iguana en el Parque del Centenario", "Find the iguanas at Centenario Park"));
                     break;
             }
+        }
+
+        /// <summary>Icono de audio sonando (E2): cuatro barritas coral que bailan, pequeño, arriba a la derecha.</summary>
+        void UpdateAudioIcon()
+        {
+            bool on = _story != null && _story.Speaking && State == S.Live;
+            if (on && (_audioIcon == null || _audioIcon.panel == null))
+            {
+                _audioIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+                _audioIcon.style.position = Position.Absolute;
+                _audioIcon.style.top = 60; _audioIcon.style.right = 60; _audioIcon.style.height = 44;
+                _audioIcon.style.flexDirection = FlexDirection.Row; _audioIcon.style.alignItems = Align.FlexEnd;
+                for (int i = 0; i < 4; i++)
+                {
+                    var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+                    bar.style.width = 9; bar.style.marginLeft = 5; bar.style.height = 20;
+                    bar.style.backgroundColor = Coral;
+                    Round(bar, 4);
+                    _audioIcon.Add(bar);
+                }
+                _screen.Add(_audioIcon);
+            }
+            if (_audioIcon == null || _audioIcon.panel == null) return;
+            _audioIcon.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!on) return;
+            float t = Time.unscaledTime;
+            for (int i = 0; i < 4; i++)
+                _audioIcon[i].style.height = 12 + 30 * Mathf.Abs(Mathf.Sin(t * (5.3f + i * 1.7f) + i));
+        }
+
+        /// <summary>
+        /// Después de la historia de las iguanas: la persona juega con el sombrero (quitar/poner con la mano o tocándolo).
+        /// Al volver a ponérselo (o a los 15 s) se pide posar y, si aceptó la foto, empieza la cuenta.
+        /// </summary>
+        void UpdateHatPhase(float dt)
+        {
+            if (PressBegan() && Camera.main != null)
+            {
+#if ENABLE_LEGACY_INPUT_MANAGER
+                var w = Camera.main.ScreenToWorldPoint(Input.touchCount > 0 ? (Vector3)Input.GetTouch(0).position : Input.mousePosition);
+                _hat.TryTap(w);
+#endif
+            }
+            if (_hatPhaseT < 0) return;
+            float before = _hatPhaseT;
+            _hatPhaseT += dt;
+            bool rewore = _hat.TimesPutOn >= 2;
+            if (rewore && before < 900f) { _hatPhaseT = 1000f; Build(); return; }   // pasa a "¡Posa!"
+            if (!rewore && _hatPhaseT > 15f && before <= 15f) { _hatPhaseT = 1000f; Build(); return; }
+            if (_hatPhaseT >= 1002.5f && before < 1002.5f && _consent) Go(S.Countdown);
         }
 
         // ---------------- piezas de diseño de espejo ----------------
@@ -498,7 +580,7 @@ namespace MM
             // subtítulo de película: abajo, centrado, 1–2 líneas sobre una banda translúcida
             _side = new Label { pickingMode = PickingMode.Ignore };
             _side.style.position = Position.Absolute;
-            _side.style.bottom = 120; _side.style.left = 80; _side.style.right = 80;
+            _side.style.bottom = 36; _side.style.left = 80; _side.style.right = 80;
             _screen.Add(_side);
             _sideIdx = -2;
             UpdateStoryPanel();
@@ -511,7 +593,7 @@ namespace MM
             if (idx == _sideIdx) return;
             _sideIdx = idx;
             var l = (Label)_side;
-            l.text = idx >= 0 ? (_lang == "en" ? StoryDirector.En : StoryDirector.Es)[idx] : "";
+            l.text = idx >= 0 ? _story.Text : "";
             l.style.fontSize = 44;
             l.style.color = Color.white;
             l.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -654,6 +736,7 @@ namespace MM
             { "Fiesta del Caribe", "Baila con la iguana y el confeti", "Caribbean Party", "Dance with the iguana and confetti" },
             { "Viaje a 1741", "La historia de Cartagena vuela hacia ti", "Journey to 1741", "Cartagena's history flies towards you" },
             { "Traje de época", "Vístete como en la Cartagena antigua", "Period outfit", "Dress like old Cartagena" },
+            { "Iguanas y vueltiao", "Una sorpresa cae del árbol… y un sombrero para ti", "Iguanas & vueltiao", "A surprise falls from a tree… and a hat for you" },
         };
 
         void UpdateCloud(int i)

@@ -70,16 +70,24 @@ namespace MM
             _companion.Init(Config, Vision, sk, _frame, Feed);
             _photo = gameObject.AddComponent<PhotoBooth>();
             _photo.Init(_companion);
+            var hat = new GameObject("Vueltiao").AddComponent<VueltiaoHat>();
+            hat.Init(Config, Vision, sk, _frame);
             var story = new GameObject("Story").AddComponent<StoryDirector>();
-            story.Init(_frame);
+            story.Init(_frame, _companion, hat, Vision);
             var garment = new GameObject("Garment").AddComponent<Garment>();
             garment.Init(Vision, sk, _frame);
             var portal = new GameObject("PaperPortal").AddComponent<PaperPortal>();
             portal.Init(Config, Feed, Vision);
             var book = new GameObject("PopupBook").AddComponent<PopupBook>();
             book.Init(cam);
+            var scenes = new AttractScene[]
+            {
+                new GameObject("Scene-Reef").AddComponent<ReefScene>(), new GameObject("Scene-Theater").AddComponent<TheaterScene>(),
+                new GameObject("Scene-Garden").AddComponent<GardenScene>(), new GameObject("Scene-Balcony").AddComponent<BalconyScene>(),
+            };
+            foreach (var sc in scenes) sc.Init(Config, Feed, Vision, sk, _frame);
             _session = new GameObject("Session").AddComponent<SessionFlow>();
-            _session.Init(Config, Vision, _companion, _photo, _frame, story, garment, portal, book);
+            _session.Init(Config, Vision, _companion, _photo, _frame, story, garment, portal, book, hat, scenes);
             if (_noFrame) _session.SetFrameAllowed(false);
             gameObject.AddComponent<DebugHud>().Init(Config, Feed, Vision, sender);
             if (_statsEvery > 0) gameObject.AddComponent<PerfLog>().Init(_statsEvery, Vision, _session);

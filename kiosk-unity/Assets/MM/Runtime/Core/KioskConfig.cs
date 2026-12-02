@@ -51,6 +51,7 @@ namespace MM
         public bool showHud = true;
         public bool showReachBand = false;
         public bool showSkeleton = true;
+        public int attractScene = -1;            // escena de bienvenida fija (0 arrecife, 1 teatrino, 2 jardín, 3 balcones); -1 = rotar
 
         public ScreenProfile Profile => profiles[Mathf.Clamp(activeProfile, 0, profiles.Length - 1)];
 

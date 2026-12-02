@@ -11,7 +11,8 @@ namespace MM
     public static class LowPoly
     {
         static Material _mat;
-        public static Material Mat => _mat != null ? _mat : (_mat = new Material(Shader.Find("MM/Papercraft")));
+        // se dibuja después de los sprites (cola 3100): la iguana y el sombrero quedan delante de olas y adornos
+        public static Material Mat => _mat != null ? _mat : (_mat = new Material(Shader.Find("MM/Papercraft")) { renderQueue = 3100 });
 
         /// <summary>Variación leve de color por pieza: papeles de distintos pliegos.</summary>
         static Color Jitter(Color c, int seed)
@@ -64,6 +65,29 @@ namespace MM
                 b.Tri(p0, p1, Vector3.zero, c * 0.8f, center, Vector3.one);
             }
             return b.Build("cone");
+        }
+
+        /// <summary>
+        /// Superficie de revolución (torno): un perfil de puntos (radio, altura) girado sobre Y en "seg" caras.
+        /// Cada tramo del perfil es una banda con su color (p. ej. los anillos del sombrero vueltiao).
+        /// </summary>
+        public static Mesh Lathe(Vector2[] profile, Color[] bandColors, int seg, Vector3 center)
+        {
+            var b = new Builder();
+            for (int k = 0; k < profile.Length - 1; k++)
+            {
+                var col = bandColors[k % bandColors.Length];
+                for (int j = 0; j < seg; j++)
+                {
+                    float a0 = (float)j / seg * Mathf.PI * 2f, a1 = (float)(j + 1) / seg * Mathf.PI * 2f;
+                    Vector3 P(Vector2 p, float a) => new Vector3(Mathf.Cos(a) * p.x, p.y, Mathf.Sin(a) * p.x);
+                    Vector3 a = P(profile[k], a0), c = P(profile[k + 1], a0), d = P(profile[k + 1], a1), e = P(profile[k], a1);
+                    var cj = Jitter(col, k * 31 + j * 7);
+                    b.Tri(a, c, d, cj, center, new Vector3(1, 0, 1));
+                    b.Tri(a, d, e, cj, center, new Vector3(1, 1, 0));
+                }
+            }
+            return b.Build("lathe");
         }
 
         public static Transform Pivot(string name, Transform parent, Vector3 localPos)

@@ -35,6 +35,9 @@ namespace MM
             new[] { ("p_balcony", -1.45f, 0.70f, 2.3f, 0.0f), ("p_flowers", -2.15f, 0.30f, 1.2f, 0.06f), ("p_skirt", 0.45f, 0.20f, 1.5f, 0.04f),
                     ("p_blouse", 0f, -0.01f, -1.45f, 0.03f), ("p_headwrap", 1.75f, -0.15f, 0.95f, 0.06f), ("p_flowers", 2.15f, 0.65f, 1.3f, 0.06f),
                     ("p_heart", -0.55f, -0.35f, 0.6f, 0.05f) },
+            new[] { ("p_palm", -2.0f, 0.75f, 2.8f, 0.10f), ("p_palm", 1.2f, 0.85f, 2.4f, 0.10f), ("p_flowers", -0.9f, 0.40f, 1.3f, 0.06f),
+                    ("p_hat", 0.35f, 0.05f, 1.35f, 0.05f), ("p_flowers", 2.2f, 0.30f, 1.2f, 0.06f), ("p_butterfly", -1.5f, -0.25f, 0.55f, 0.12f),
+                    ("p_heart", 1.5f, -0.40f, 0.55f, 0.05f) },
         };
 
         class Fig { public Transform T; public Material M; public float Delay; public bool Mounted; }
