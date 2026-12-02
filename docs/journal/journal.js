@@ -1,5 +1,5 @@
 window.__journal({
-  updated: "2026-12-02 · C1 y C2 funcionando en el Pavilion",
+  updated: "2026-12-02 · build Linux lista para el HP",
   milestones: [
     { id: "C1", title: "Entorno Unity y cámara", items: [
       { t: "Repositorio git + LFS", s: "d" },
@@ -10,7 +10,7 @@ window.__journal({
       { t: "Escena vertical 1080×1920 con cámara espejada", s: "d" },
       { t: "Perfil de pantalla 75″ + franja de alcance (F3)", s: "d" },
       { t: "Build Windows", s: "d" },
-      { t: "Build Linux (para el HP)", s: "w" },
+      { t: "Build Linux (para el HP) · 90 MB", s: "d" },
       { t: "Probar con la webcam real", s: "" }
     ]},
     { id: "C2", title: "Visión conectada (base N3)", items: [
