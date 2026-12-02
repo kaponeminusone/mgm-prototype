@@ -39,6 +39,7 @@ button:active{transform:scale(.97)} .m{background:#d6246e} .t{background:#1fa6a0
 </div>
 <h2>Experiencia (salta a En vivo)</h2><div class="g">
 <button class="m" onclick="c('exp.Party')">Fiesta</button><button class="t" onclick="c('exp.Story')">Viaje a 1741</button><button class="y" onclick="c('exp.Outfit')">Traje de época</button>
+<button class="t" onclick="c('exp.Iguana')">Iguanas y vueltiao</button><button class="y" onclick="c('hat.toggle')">Sombrero quitar/poner</button><button onclick="c('scene.next')">Otra bienvenida</button>
 </div>
 <h2>Compañero</h2><div class="g">
 <button class="t" onclick="c('summon')">Llamar</button><button class="t" onclick="c('pet')">Acariciar</button><button onclick="c('dismiss')">Despedir</button>
