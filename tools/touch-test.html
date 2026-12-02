@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Prueba táctil · Magic Mirror</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111820; color: #fff; font: 16px system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; touch-action: none; }
+  #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; pointer-events: none; }
+  .box { background: rgba(0,0,0,.55); border-radius: 12px; padding: 10px 14px; }
+  .big { font-size: 42px; font-weight: 700; line-height: 1; }
+  .lbl { font-size: 13px; opacity: .75; }
+  #bar { position: fixed; bottom: 14px; left: 14px; right: 14px; display: flex; gap: 10px; }
+  button { flex: 1; min-height: 64px; border: 0; border-radius: 14px; font: 600 20px system-ui; color: #fff; background: #2a3640; }
+  button.m { background: #d6246e; } button.t { background: #1fa6a0; }
+  #log { font: 12px ui-monospace, monospace; opacity: .8; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="box"><div class="big" id="now">0</div><div class="lbl">dedos ahora</div></div>
+  <div class="box"><div class="big" id="max">0</div><div class="lbl">máximo simultáneo</div></div>
+  <div class="box"><div class="big" id="total">0</div><div class="lbl">toques totales</div></div>
+  <div class="box"><div id="log">Toca con varios dedos a la vez.<br>Tipo de entrada: —</div></div>
+</div>
+<div id="bar">
+  <button class="m" id="clear">Borrar</button>
+  <button class="t" id="reset">Reiniciar máximo</button>
+  <button id="grid">Cuadrícula</button>
+  <button id="fs">Pantalla completa</button>
+</div>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const colors = ['#ff4d8d','#ffc542','#1fd1c8','#ff8a3d','#5b8cff','#ff6b6b','#9bff5b','#c77dff','#ffffff','#42e0ff'];
+const active = new Map();          // pointerId -> {x, y, color, n}
+let maxN = 0, total = 0, showGrid = false, nextColor = 0, lastType = '—';
+const dpr = () => window.devicePixelRatio || 1;
+
+function resize() {
+  const img = g.getImageData(0, 0, cv.width, cv.height);
+  cv.width = innerWidth * dpr(); cv.height = innerHeight * dpr();
+  g.putImageData(img, 0, 0);
+  g.lineCap = g.lineJoin = 'round';
+}
+addEventListener('resize', resize); resize();
+
+function hud() {
+  document.getElementById('now').textContent = active.size;
+  document.getElementById('max').textContent = maxN;
+  document.getElementById('total').textContent = total;
+  document.getElementById('log').innerHTML =
+    `Tipo de entrada: <b>${lastType}</b> · ${innerWidth}×${innerHeight} px · dpr ${dpr()}<br>` +
+    [...active.entries()].map(([id, p]) => `#${p.n} (${Math.round(p.x)}, ${Math.round(p.y)})`).join('  ');
+}
+
+function pos(e) { return { x: e.clientX * dpr(), y: e.clientY * dpr() }; }
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  cv.setPointerCapture(e.pointerId);
+  lastType = e.pointerType;
+  const p = pos(e);
+  const n = active.size + 1;
+  active.set(e.pointerId, { ...p, color: colors[nextColor++ % colors.length], n });
+  total++; maxN = Math.max(maxN, active.size);
+  dot(p.x, p.y, active.get(e.pointerId).color, 8 * dpr());
+  hud();
+});
+cv.addEventListener('pointermove', e => {
+  const a = active.get(e.pointerId); if (!a) return;
+  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of events) {
+    const p = pos(ev);
+    g.strokeStyle = a.color; g.lineWidth = 10 * dpr();
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(p.x, p.y); g.stroke();
+    a.x = p.x; a.y = p.y;
+  }
+  hud();
+});
+function up(e) { active.delete(e.pointerId); hud(); }
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', up);
+
+function dot(x, y, c, r) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+
+// anillos sobre cada dedo activo (capa aparte sin borrar el dibujo)
+const ov = document.createElement('canvas'); ov.style.cssText = 'position:fixed;inset:0;pointer-events:none';
+document.body.insertBefore(ov, document.getElementById('hud'));
+const og = ov.getContext('2d');
+function frame() {
+  ov.width = innerWidth * dpr(); ov.height = innerHeight * dpr();
+  if (showGrid) {
+    og.strokeStyle = 'rgba(255,255,255,.12)'; og.lineWidth = 1;
+    const step = 100 * dpr();
+    for (let x = 0; x < ov.width; x += step) { og.beginPath(); og.moveTo(x, 0); og.lineTo(x, ov.height); og.stroke(); }
+    for (let y = 0; y < ov.height; y += step) { og.beginPath(); og.moveTo(0, y); og.lineTo(ov.width, y); og.stroke(); }
+  }
+  for (const a of active.values()) {
+    og.strokeStyle = a.color; og.lineWidth = 4 * dpr();
+    og.beginPath(); og.arc(a.x, a.y, 46 * dpr(), 0, 7); og.stroke();
+    og.fillStyle = a.color; og.font = `bold ${26 * dpr()}px system-ui`; og.textAlign = 'center';
+    og.fillText(a.n, a.x, a.y - 56 * dpr());
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+
+document.getElementById('clear').onclick = () => g.clearRect(0, 0, cv.width, cv.height);
+document.getElementById('reset').onclick = () => { maxN = active.size; total = 0; hud(); };
+document.getElementById('grid').onclick = () => { showGrid = !showGrid; };
+document.getElementById('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.addEventListener('contextmenu', e => e.preventDefault());
+hud();
+</script>
+</body>
+</html>

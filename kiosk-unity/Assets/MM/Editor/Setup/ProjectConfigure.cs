@@ -17,8 +17,12 @@ namespace MM.EditorTools
     {
         const string SettingsDir = "Assets/MM/Settings";
         const string ScenePath = "Assets/MM/Scenes/Kiosk.unity";
-        public const string BuildWin = "Builds/Win/MagicMirror.exe";
-        public const string BuildLinux = "Builds/Linux/MagicMirror.x86_64";
+        // Las builds van fuera del disco C (casi lleno). MM_BUILD_ROOT la cambia; sin D: se usa Builds/ del proyecto.
+        public static string BuildRoot =>
+            System.Environment.GetEnvironmentVariable("MM_BUILD_ROOT") is { Length: > 0 } r ? r
+            : Directory.Exists("D:/") ? "D:/MGM-Builds" : "Builds";
+        public static string BuildWin => $"{BuildRoot}/Win/MagicMirror.exe";
+        public static string BuildLinux => $"{BuildRoot}/Linux/MagicMirror.x86_64";
 
         [MenuItem("MM/Setup/2. Configurar proyecto")]
         public static void Configure()
@@ -160,7 +164,7 @@ namespace MM.EditorTools
             };
             var report = BuildPipeline.BuildPlayer(opts);
             var s = report.summary;
-            Debug.Log($"[MM] BUILD {target}: {s.result} · {s.totalSize / (1024 * 1024)} MB · {s.totalTime.TotalSeconds:0} s · errores {s.totalErrors}");
+            Debug.Log($"[MM] BUILD {target} → {path}: {s.result} · {s.totalSize / (1024 * 1024)} MB · {s.totalTime.TotalSeconds:0} s · errores {s.totalErrors}");
             if (s.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(2);
         }
 

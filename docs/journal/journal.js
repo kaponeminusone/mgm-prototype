@@ -1,5 +1,5 @@
 window.__journal({
-  updated: "2026-12-02 · C3: sesión completa S0–S10",
+  updated: "2026-12-02 · C5: Viaje a 1741 + Traje de época · HP listo por SSH",
   milestones: [
     { id: "C1", title: "Entorno Unity y cámara", items: [
       { t: "Repositorio git + LFS", s: "d" },
@@ -25,7 +25,7 @@ window.__journal({
     { id: "C3", title: "Esqueleto de la sesión (P1)", items: [
       { t: "Máquina de estados S0–S10 con pantallas UI Toolkit", s: "d" },
       { t: "Entradas: toque, teclado (N/B), operador y visión", s: "d" },
-      { t: "Panel “Mago de Oz” web (puerto 8090)", s: "d" },
+      { t: "Panel “Mago de Oz” web (puerto 8090, o el siguiente libre)", s: "d" },
       { t: "Escalador gráfico v0 (perillas + presets)", s: "" }
     ]},
     { id: "C4", title: "Diferenciadores I", items: [
@@ -35,17 +35,33 @@ window.__journal({
       { t: "Se para y saluda durante la foto", s: "d" }
     ]},
     { id: "C5", title: "Diferenciadores II", items: [
-      { t: "Vestimenta 2D anclada y deformada con los puntos del cuerpo", s: "" },
-      { t: "Storytelling: subtítulos completos en panel lateral + voz", s: "" },
-      { t: "Entorno que avanza hacia la cámara y se abre a los lados", s: "" }
+      { t: "Vestimenta 2D anclada y deformada con los puntos del cuerpo", s: "d" },
+      { t: "Storytelling: subtítulos completos en panel lateral + voz", s: "d" },
+      { t: "Entorno que avanza hacia la cámara y se abre a los lados", s: "d" },
+      { t: "Las tres experiencias elegibles en la sesión", s: "d" },
+      { t: "Voz natural (Piper) en lugar de la voz de Windows", s: "" },
+      { t: "Historia más lenta: cada elemento llega, casi se detiene ~1 s mientras se narra lo suyo y luego sigue", s: "" },
+      { t: "Texto como subtítulo de película (abajo, centrado, 1–2 líneas sincronizadas con la voz)", s: "" }
     ]},
     { id: "C6", title: "Ambiente y diseño (P2)", items: [
       { t: "Tema visual a partir de tus bocetos", s: "" },
       { t: "Audio ambiente, voz, transiciones", s: "" },
+      { t: "Acceso SSH al HP y escritorio sin bloqueo ni suspensión", s: "d" },
+      { t: "Prueba táctil en el HP: 10 dedos detectados", s: "d" },
+      { t: "Sesión de kiosco sin GNOME (los gestos de 3 dedos roban el toque)", s: "" },
       { t: "Barrido de rendimiento en el HP (por SSH)", s: "" }
     ]}
   ],
   entries: [
+    { date: "2026-12-02", title: "El HP listo como kiosco y prueba táctil", tags: ["C6", "HP"],
+      body: "<p>Conexión por SSH al HP (Debian 13, GNOME en Wayland). Configurado para kiosco: la pantalla no se apaga, no hay bloqueo ni contraseña al volver, no suspende ni reacciona a la tapa, entra solo al encender (inicio automático de <code>mgm</code>) y usa la zona horaria de Bogotá.</p><p>Táctil: <b>ILITEK ILITEK-TP</b> por USB, reporta <b>10 puntos</b> simultáneos (resolución 16384×16384). Con la página de prueba (<code>tools/touch-test.html</code>, acceso “Prueba tactil”) se vieron los 10 dedos quietos, pero solo 2 trazos moviéndose: con 3 dedos o más, GNOME toma el gesto del sistema. Para el kiosco habrá que usar una sesión mínima sin GNOME Shell (por ejemplo <code>cage</code>), que además consume menos RAM.</p>",
+      shots: [] },
+    { date: "2026-12-02", title: "Viaje a 1741 y Traje de época", tags: ["C5"],
+      body: "<p>Las tres tarjetas de “Elige tu experiencia” ya funcionan.</p><p><b>Viaje a 1741</b>: velo oscuro sobre la cámara, galeones, nubes, castillo, cañones y pergamino (arte propio) que nacen al fondo y avanzan creciendo hacia la cámara, abriéndose a los lados para no tapar a la persona. Narración en 5 fragmentos con voz (provisional, voces de Windows con <code>tools/make_voice.ps1</code>) y el texto completo en un panel lateral: el fragmento actual grande y los anteriores en pequeño.</p><p><b>Traje de época</b>: pañuelo, blusa, mangas y falda en mallas 6×6 que se estiran con hombros, codos, caderas, tobillos y orejas. Se mantiene puesto en la cuenta regresiva y en la foto. La iguana solo entra en “Fiesta del Caribe”.</p><p>Corregido: en Unity 6 el color del <code>SpriteRenderer</code> no llegaba al shader de sprites, así que el velo salía blanco y el confeti sin color. Ahora el shader usa el include de sprites de Unity, y el traje tiene su propio shader.</p>",
+      shots: ["shots/c5-secuencia.png"] },
+    { date: "2026-12-02", title: "Pantallazo azul: SessionFlow.cs recuperado", tags: ["bug"],
+      body: "<p>Un pantallazo azul dejó <code>SessionFlow.cs</code> lleno de bytes nulos (y se subió así al commit C3), y Unity entró en modo seguro. Se reconstruyó desde el registro de la sesión de trabajo y se verificó contra la build de Windows de esa misma versión: mismos métodos, campos y textos. Las builds ahora van a <code>D:\\MGM-Builds</code>, porque el disco C tiene poco espacio.</p><p>El nodo de visión también se caía al arrancar porque otra app de Windows (Wondershare) ocupa el puerto 8090. El panel Mago de Oz ahora prueba el siguiente puerto libre (8091…) y, si no hay ninguno, la visión sigue sin panel.</p>",
+      shots: [] },
     { date: "2026-12-02", title: "Recorrido completo de la sesión (S0–S10)", tags: ["C3"],
       body: "<p>Pantallas en UI Toolkit, construidas en código con la paleta del marco: atracción, idioma ES/EN, elegir experiencia (las otras dos aparecen como “próximamente”), consentimiento, “da 3 pasos atrás” con medidor de distancia, en vivo, cuenta regresiva, revisión con la foto real, QR de prueba, encuesta y despedida. Los botones quedan dentro de la franja de alcance del TV de 75″. Se vuelve a la atracción tras 30 s sin nadie.</p><p>El panel <b>Mago de Oz</b> corre en el nodo: <code>http://localhost:8090</code> (o la IP del Pavilion desde el celular). Tiene botones para la sesión, el compañero y visión simulada (persona entra/sale, zona pose).</p>",
       shots: ["shots/c3-sesion.png"] },
@@ -65,6 +81,8 @@ window.__journal({
       body: "<p>Repositorio git local con LFS para binarios. Este journal se recarga solo cada 10 s.</p>", shots: [] }
   ],
   changes: [
+    { date: "2026-12-02", text: "Builds fuera del disco C: <b>D:\\MGM-Builds</b> (o la variable <code>MM_BUILD_ROOT</code>)." },
+    { date: "2026-12-02", text: "Kiosco HP: para producción, sesión mínima sin GNOME por los gestos multitáctiles del sistema." },
     { date: "2026-12-02", text: "Perfil de TV por defecto: <b>75″</b> (según el presupuesto de la propuesta)." },
     { date: "2026-12-02", text: "N2 cambia de “espejo enmarcado” a <b>marco animado de Cartagena</b>." },
     { date: "2026-12-02", text: "Nuevos diferenciadores: compañero 3D interactivo, vestimenta anclada al cuerpo, storytelling con subtítulos laterales y entorno que viaja hacia la cámara (plan v0.4)." },

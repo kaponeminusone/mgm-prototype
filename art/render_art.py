@@ -175,6 +175,85 @@ ART["palm"] = (300, 520, f'<path d="M150,20 L150,500" stroke="#6E8A3A" stroke-wi
 ART["dot"] = (32, 32, '<rect x="2" y="2" width="28" height="28" rx="6" fill="#FFFFFF"/>')
 
 
+# ---------- Historia "Viaje a 1741" ----------
+ART["galleon"] = (520, 460, f'''
+<path d="M40,300 L480,300 L430,390 Q260,420 90,390 Z" fill="#5B3A1E"/>
+<path d="M40,300 L480,300 L470,320 L50,320 Z" fill="#8A5A2B"/>
+{"".join(f'<rect x="{110 + i * 60}" y="335" width="22" height="16" rx="3" fill="{INK}"/>' for i in range(6))}
+<rect x="380" y="250" width="100" height="56" fill="#6B4220"/>
+<rect x="255" y="40" width="10" height="265" fill="#4A2E16"/>
+<rect x="135" y="90" width="8" height="215" fill="#4A2E16"/>
+<rect x="390" y="110" width="8" height="150" fill="#4A2E16"/>
+<path d="M270,60 Q340,120 270,200 Z" fill="{CREAM}"/><path d="M270,140 Q350,200 270,280 Z" fill="{CREAM}"/>
+<path d="M150,110 Q210,160 150,215 Z" fill="{CREAM}"/><path d="M150,200 Q215,245 150,290 Z" fill="#F1E6CC"/>
+<path d="M398,130 Q440,170 398,240 Z" fill="#F1E6CC"/>
+<path d="M265,40 L320,52 L265,64 Z" fill="{COR}"/>
+<path d="M0,410 Q65,385 130,410 T260,410 T390,410 T520,410 L520,460 L0,460 Z" fill="{COB}" opacity=".85"/>
+''')
+ART["castle"] = (720, 420, f'''
+<path d="M0,420 L60,250 L660,250 L720,420 Z" fill="#B88E5B"/>
+<path d="M120,250 L170,150 L560,150 L600,250 Z" fill="#C9A06B"/>
+<path d="M240,150 L270,80 L450,80 L480,150 Z" fill="#D8B27D"/>
+{"".join(f'<rect x="{70 + i * 70}" y="232" width="34" height="22" fill="#A27A4A"/>' for i in range(9))}
+{"".join(f'<rect x="{180 + i * 60}" y="134" width="28" height="18" fill="#B58F5C"/>' for i in range(7))}
+<path d="M330,80 L330,30 L380,42 L330,54" fill="{COR}" stroke="{INK}" stroke-width="3"/>
+{"".join(f'<path d="M{100 + i * 110},330 l18,0 l0,30 l-18,0 Z" fill="{INK}" opacity=".5"/>' for i in range(5))}
+<path d="M0,420 L60,250 L120,250 L40,420 Z" fill="#000" opacity=".12"/>
+''')
+ART["cloud"] = (420, 220, '''
+<circle cx="120" cy="130" r="70" fill="#FFFFFF"/><circle cx="210" cy="95" r="85" fill="#FFFFFF"/>
+<circle cx="300" cy="130" r="70" fill="#FFFFFF"/><rect x="110" y="130" width="200" height="70" rx="35" fill="#FFFFFF"/>
+<circle cx="190" cy="70" r="30" fill="#FFFFFF" opacity=".6"/>
+''')
+ART["cannon"] = (420, 260, f'''
+<path d="M40,90 L330,60 Q370,60 372,95 Q370,130 330,130 L40,120 Z" fill="#3A3D44"/>
+<ellipse cx="372" cy="95" rx="14" ry="34" fill="#1F2126"/>
+<rect x="110" y="80" width="14" height="42" fill="#55595F"/><rect x="250" y="68" width="14" height="58" fill="#55595F"/>
+<path d="M60,140 L300,140 L280,190 L80,190 Z" fill="{WOOD}"/>
+<circle cx="110" cy="200" r="42" fill="{WOOD2}"/><circle cx="110" cy="200" r="14" fill="#3A3D44"/>
+<circle cx="250" cy="200" r="42" fill="{WOOD2}"/><circle cx="250" cy="200" r="14" fill="#3A3D44"/>
+''')
+ART["wave"] = (600, 160, f'''
+<path d="M0,80 Q75,20 150,80 T300,80 T450,80 T600,80 L600,160 L0,160 Z" fill="{TUR}"/>
+<path d="M0,95 Q75,45 150,95 T300,95 T450,95 T600,95" stroke="#FFFFFF" stroke-width="10" fill="none" opacity=".7"/>
+''')
+ART["scroll"] = (440, 300, f'''
+<rect x="40" y="30" width="360" height="240" fill="#F1DFB4"/>
+<path d="M90,90 Q170,60 240,120 T360,110" stroke="#A9773C" stroke-width="5" fill="none" stroke-dasharray="12 10"/>
+<circle cx="360" cy="110" r="12" fill="{COR}"/><path d="M120,200 l30,-30 l30,30 l-30,30 Z" fill="none" stroke="#A9773C" stroke-width="4"/>
+<rect x="20" y="20" width="40" height="260" rx="20" fill="#C9A06B"/><rect x="380" y="20" width="40" height="260" rx="20" fill="#C9A06B"/>
+''')
+
+# ---------- Traje de época (inspiración caribeña con bandas de colores) ----------
+bands = [MAG, YEL, TUR, ORA, COB, COR]
+ART["blouse"] = (400, 420, f'''
+<path d="M40,30 Q200,80 360,30 L340,420 L60,420 Z" fill="#FFFFFF"/>
+<path d="M40,30 Q200,80 360,30 L356,70 Q200,120 44,70 Z" fill="{MAG}"/>
+{"".join(f'<path d="M{48 + i * 2},{150 + i * 46} L{352 - i * 2},{150 + i * 46}" stroke="{bands[i % 6]}" stroke-width="18"/>' for i in range(6))}
+<path d="M120,60 Q200,150 280,60" stroke="{YEL}" stroke-width="12" fill="none"/>
+''')
+ART["skirt"] = (600, 560, f'''
+<path d="M180,0 L420,0 L600,520 Q300,580 0,520 Z" fill="{MAG}"/>
+{"".join(f'<path d="M{180 - i * 34},{80 + i * 88} Q300,{110 + i * 96} {420 + i * 34},{80 + i * 88}" stroke="{bands[(i + 1) % 6]}" stroke-width="30" fill="none"/>' for i in range(6))}
+<path d="M0,520 Q300,580 600,520 L600,540 Q300,600 0,540 Z" fill="#FFFFFF"/>
+<rect x="170" y="0" width="260" height="30" rx="10" fill="{YEL}"/>
+''')
+ART["sleeve"] = (200, 300, f'''
+<path d="M30,0 L170,0 Q200,150 180,300 L20,300 Q0,150 30,0 Z" fill="#FFFFFF"/>
+<path d="M20,240 Q100,280 180,240 L180,300 L20,300 Z" fill="{MAG}"/>
+<path d="M14,200 Q100,240 186,200" stroke="{YEL}" stroke-width="16" fill="none"/>
+<path d="M18,150 Q100,185 182,150" stroke="{TUR}" stroke-width="12" fill="none"/>
+''')
+ART["headwrap"] = (420, 300, f'''
+<path d="M30,230 Q20,40 210,30 Q400,40 390,230 Q210,180 30,230 Z" fill="{ORA}"/>
+<path d="M50,200 Q210,140 370,200" stroke="{MAG}" stroke-width="22" fill="none"/>
+<path d="M60,140 Q210,80 360,140" stroke="{YEL}" stroke-width="18" fill="none"/>
+<path d="M110,80 Q210,40 310,80" stroke="{TUR}" stroke-width="14" fill="none"/>
+<path d="M300,60 Q380,0 410,60 Q380,110 320,100 Z" fill="{MAG}"/>
+<path d="M300,60 Q330,20 360,40 Q350,80 320,90 Z" fill="{YEL}"/>
+''')
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     SVG_DIR.mkdir(parents=True, exist_ok=True)

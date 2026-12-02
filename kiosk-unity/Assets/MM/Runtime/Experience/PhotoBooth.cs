@@ -11,6 +11,8 @@ namespace MM
         public bool Running { get; private set; }
         public static string LastPhoto;
         public event Action<string> OnPhoto;
+        /// <summary>Si la iguana entra a posar en la foto (solo en "Fiesta del Caribe").</summary>
+        public bool WithCompanion { get; set; } = true;
 
         Companion _companion;
         int _count;
@@ -27,7 +29,7 @@ namespace MM
         IEnumerator Run()
         {
             Running = true;
-            if (!_companion.Visible) _companion.Summon();
+            if (WithCompanion && !_companion.Visible) _companion.Summon();
             _companion.Posing = true;
             for (_count = 3; _count >= 1; _count--)
             {

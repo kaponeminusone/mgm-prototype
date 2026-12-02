@@ -16,6 +16,7 @@ namespace MM
     ///   -mmShot &lt;ruta&gt; [-mmShotDelay s]   una captura
     ///   -mmShots "t:ruta;t:ruta"           varias capturas
     ///   -mmAt "t:accion;..."               acciones programadas: summon, pet, photo, dismiss
+    ///                                      y órdenes de sesión (next, go.Live, exp.Story, exp.Outfit…)
     ///   -mmDump &lt;ruta&gt;       guardar el primer JPEG enviado al nodo
     ///   -mmQuit               salir después de la última captura
     /// </summary>
@@ -66,8 +67,12 @@ namespace MM
             _companion.Init(Config, Vision, sk, _frame, Feed);
             _photo = gameObject.AddComponent<PhotoBooth>();
             _photo.Init(_companion);
+            var story = new GameObject("Story").AddComponent<StoryDirector>();
+            story.Init(_frame);
+            var garment = new GameObject("Garment").AddComponent<Garment>();
+            garment.Init(Vision, sk, _frame);
             _session = new GameObject("Session").AddComponent<SessionFlow>();
-            _session.Init(Config, Vision, _companion, _photo, _frame);
+            _session.Init(Config, Vision, _companion, _photo, _frame, story, garment);
             gameObject.AddComponent<DebugHud>().Init(Config, Feed, Vision, sender);
             Vision.OnEvent += e => Debug.Log($"[MM] evento: {e}");
             Debug.Log($"[MM] kiosco listo · {SystemInfo.graphicsDeviceName} · {SystemInfo.graphicsDeviceType} · {Screen.width}×{Screen.height}");

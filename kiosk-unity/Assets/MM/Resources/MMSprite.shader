@@ -1,24 +1,29 @@
-// Sprite sin iluminación con transparencia y color por vértice (SpriteRenderer.color).
+// Sprite sin iluminación con transparencia. Usa el include de sprites de Unity para recibir
+// SpriteRenderer.color (_RendererColor) y flipX/flipY (_Flip), que en Unity 6 no llegan como color por vértice.
 Shader "MM/Sprite"
 {
-    Properties { _MainTex ("Texture", 2D) = "white" {} }
+    Properties
+    {
+        [PerRendererData] _MainTex ("Texture", 2D) = "white" {}
+        _Color ("Tint", Color) = (1,1,1,1)
+        [HideInInspector] _RendererColor ("RendererColor", Color) = (1,1,1,1)
+        [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
+        [PerRendererData] _AlphaTex ("External Alpha", 2D) = "white" {}
+        [PerRendererData] _EnableExternalAlpha ("Enable External Alpha", Float) = 0
+    }
     SubShader
     {
-        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
-        Blend SrcAlpha OneMinusSrcAlpha
+        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" "CanUseSpriteAtlas" = "True" }
+        Blend One OneMinusSrcAlpha
         ZWrite Off
         Cull Off
         Pass
         {
             CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-            #include "UnityCG.cginc"
-            sampler2D _MainTex;
-            struct a2v { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
-            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
-            v2f vert (a2v v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.uv; o.color = v.color; return o; }
-            fixed4 frag (v2f i) : SV_Target { return tex2D(_MainTex, i.uv) * i.color; }
+            #pragma vertex SpriteVert
+            #pragma fragment SpriteFrag
+            #pragma multi_compile_instancing
+            #include "UnitySprites.cginc"
             ENDCG
         }
     }
