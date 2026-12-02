@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Magic Mirror (kiosco)
+Comment=Solo el kiosco, sin escritorio
+Exec=/home/mgm/mgm/kiosk-session.sh
+Type=Application
+DesktopNames=MGM

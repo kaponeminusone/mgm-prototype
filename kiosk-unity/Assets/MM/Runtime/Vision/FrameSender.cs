@@ -101,7 +101,7 @@ namespace MM
                     bw.Write(id); bw.Write((ulong)t); bw.Write((ushort)w); bw.Write((ushort)h);
                     bw.Write((byte)0); bw.Write(flags); bw.Write(jpg);
                     var pkt = ms.ToArray();
-                    _udp.Send(pkt, pkt.Length, ep);
+                    _vision.SendToNode(pkt, ep);
                     LastBytes = jpg.Length;
                     Sent++;
                     if (DumpPath != null) { File.WriteAllBytes(DumpPath, jpg); DumpPath = null; }

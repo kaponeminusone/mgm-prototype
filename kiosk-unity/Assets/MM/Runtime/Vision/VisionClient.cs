@@ -56,6 +56,7 @@ namespace MM
         readonly object _lock = new object();
         VisionResult _pending;
         string _helloIp, _helloName;
+        int _helloPort;
         float _lastRx = -10f, _rateT;
         int _count;
 
@@ -71,6 +72,16 @@ namespace MM
             new Thread(() => Loop(_hello, OnHello)) { IsBackground = true, Name = "mm-vision-hello" }.Start();
             _op = Bind(PortOperator);
             new Thread(() => Loop(_op, OnOp)) { IsBackground = true, Name = "mm-operator" }.Start();
+        }
+
+        /// <summary>
+        /// Envía al nodo desde el socket del saludo (puerto 47800). Si hay NAT entre ambos (p. ej. un módem USB),
+        /// el NAT solo deja pasar lo que vuelve al puerto al que el nodo escribió, así que los cuadros deben salir de aquí.
+        /// </summary>
+        public void SendToNode(byte[] pkt, IPEndPoint ep)
+        {
+            try { _hello?.Send(pkt, pkt.Length, ep); }
+            catch (Exception e) { Debug.LogWarning($"[MM] envío al nodo falló: {e.Message}"); }
         }
 
         static UdpClient Bind(int port)
@@ -105,23 +116,26 @@ namespace MM
             var s = Encoding.UTF8.GetString(data);
             if (!s.Contains("\"hello\"")) return;
             var h = JsonUtility.FromJson<HelloMsg>(s);
-            lock (_lock) { _helloIp = ep.Address.ToString(); _helloName = h?.node; }
+            // se responde al puerto de origen del saludo: sin NAT es 47801; con NAT es el que asignó el NAT
+            lock (_lock) { _helloIp = ep.Address.ToString(); _helloPort = ep.Port > 0 ? ep.Port : (h != null && h.port > 0 ? h.port : PortFrames); _helloName = h?.node; }
         }
 
         void Update()
         {
             DrainOps();
-            VisionResult r; string hip, hname;
-            lock (_lock) { r = _pending; _pending = null; hip = _helloIp; hname = _helloName; }
+            VisionResult r; string hip, hname; int hport;
+            lock (_lock) { r = _pending; _pending = null; hip = _helloIp; hname = _helloName; hport = _helloPort; }
 
             if (_cfg.nodeHost == "auto")
             {
                 bool stale = Time.unscaledTime - _lastRx > 2f;
-                if (hip != null && (NodeEndpoint == null || (stale && NodeEndpoint.Address.ToString() != hip)))
+                bool loop = NodeEndpoint != null && IPAddress.IsLoopback(NodeEndpoint.Address);
+                bool differs = NodeEndpoint == null || NodeEndpoint.Address.ToString() != hip || NodeEndpoint.Port != hport;
+                if (hip != null && differs && (NodeEndpoint == null || loop || stale))
                 {
-                    NodeEndpoint = new IPEndPoint(IPAddress.Parse(hip), PortFrames);
+                    NodeEndpoint = new IPEndPoint(IPAddress.Parse(hip), hport);
                     NodeName = hname ?? hip;
-                    Debug.Log($"[MM] nodo de visión: {NodeName} ({hip})");
+                    Debug.Log($"[MM] nodo de visión: {NodeName} ({hip}:{hport})");
                 }
                 if (NodeEndpoint == null && Time.unscaledTime > 3f)
                     NodeEndpoint = new IPEndPoint(IPAddress.Loopback, PortFrames);

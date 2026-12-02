@@ -1,5 +1,5 @@
 window.__journal({
-  updated: "2026-12-02 · C5: Viaje a 1741 + Traje de época · HP listo por SSH",
+  updated: "2026-12-02 · HP en modo kiosco: 30 fps con visión",
   milestones: [
     { id: "C1", title: "Entorno Unity y cámara", items: [
       { t: "Repositorio git + LFS", s: "d" },
@@ -48,11 +48,17 @@ window.__journal({
       { t: "Audio ambiente, voz, transiciones", s: "" },
       { t: "Acceso SSH al HP y escritorio sin bloqueo ni suspensión", s: "d" },
       { t: "Prueba táctil en el HP: 10 dedos detectados", s: "d" },
-      { t: "Sesión de kiosco sin GNOME (los gestos de 3 dedos roban el toque)", s: "" },
-      { t: "Barrido de rendimiento en el HP (por SSH)", s: "" }
+      { t: "Sesión de kiosco sin GNOME: vertical, táctil mapeado, kiosco en bucle", s: "d" },
+      { t: "Build Linux en el HP: 30 fps estables en las tres experiencias", s: "d" },
+      { t: "Visión conectada al HP aunque el nodo esté detrás de NAT", s: "d" },
+      { t: "Confirmar en persona: orientación (left/right) y toque en modo kiosco", s: "" },
+      { t: "Barrido de rendimiento en el HP con las perillas de calidad", s: "" }
     ]}
   ],
   entries: [
+    { date: "2026-12-02", title: "El HP corre el kiosco: 30 fps con visión", tags: ["C6", "HP"],
+      body: "<p>La build de Linux corre en el HP (Intel HD 400, OpenGL) a <b>30 fps estables</b> en Fiesta, Viaje a 1741 y Traje de época: percentil 95 de 34 ms y ~90 MB de memoria. El nodo en el Pavilion procesa ~15 cuadros/s (modelo ~14 ms) con ~160 ms de ida y vuelta. Para medir por SSH, el kiosco acepta <code>-mmStats N</code>, que escribe una línea de rendimiento en el log.</p><p><b>Sesión de kiosco</b>: ya no se usa GNOME. Hay una sesión X11 propia, “Magic Mirror (kiosco)”, que rota la pantalla a vertical, mapea el táctil, oculta el cursor, deja la pantalla siempre encendida y reabre el kiosco si se cierra. Se cambia con <code>sudo kiosk-on</code> / <code>sudo kiosk-off</code> (ver <code>tools/kiosk-linux/README.md</code>). Sin escritorio, el sistema usa ~900 MB de RAM.</p><p>Problemas resueltos en el camino:</p><ul><li>La webcam del HP solo llega a <b>640×480</b>. Si se le piden 1280×720, entrega cuadros negros. Ahora el kiosco detecta la imagen totalmente negra y baja a 640×480 solo.</li><li>El Pavilion sale a la red por un módem 4G USB que hace NAT, así que las difusiones no llegaban al HP. Ahora el nodo saluda directo al kiosco (<code>--kiosk 192.168.40.46</code>) y el kiosco responde desde el mismo puerto, de modo que el NAT deja pasar los cuadros.</li><li>Con varios adaptadores de red en Windows, el saludo ahora sale por todas las redes.</li></ul><p>Captura: el kiosco en el HP con la cámara real (el cuarto estaba a oscuras y la cámara apuntaba al techo).</p>",
+      shots: ["shots/c6-hp-kiosco.png"] },
     { date: "2026-12-02", title: "El HP listo como kiosco y prueba táctil", tags: ["C6", "HP"],
       body: "<p>Conexión por SSH al HP (Debian 13, GNOME en Wayland). Configurado para kiosco: la pantalla no se apaga, no hay bloqueo ni contraseña al volver, no suspende ni reacciona a la tapa, entra solo al encender (inicio automático de <code>mgm</code>) y usa la zona horaria de Bogotá.</p><p>Táctil: <b>ILITEK ILITEK-TP</b> por USB, reporta <b>10 puntos</b> simultáneos (resolución 16384×16384). Con la página de prueba (<code>tools/touch-test.html</code>, acceso “Prueba tactil”) se vieron los 10 dedos quietos, pero solo 2 trazos moviéndose: con 3 dedos o más, GNOME toma el gesto del sistema. Para el kiosco habrá que usar una sesión mínima sin GNOME Shell (por ejemplo <code>cage</code>), que además consume menos RAM.</p>",
       shots: [] },
@@ -81,6 +87,8 @@ window.__journal({
       body: "<p>Repositorio git local con LFS para binarios. Este journal se recarga solo cada 10 s.</p>", shots: [] }
   ],
   changes: [
+    { date: "2026-12-02", text: "El HP arranca en la sesión <b>Magic Mirror (kiosco)</b> (X11 sin GNOME). <code>sudo kiosk-off</code> vuelve al escritorio." },
+    { date: "2026-12-02", text: "Webcam del HP a <b>640×480</b> (su máximo) en <code>~/mgm/kiosk/kiosk.json</code>." },
     { date: "2026-12-02", text: "Builds fuera del disco C: <b>D:\\MGM-Builds</b> (o la variable <code>MM_BUILD_ROOT</code>)." },
     { date: "2026-12-02", text: "Kiosco HP: para producción, sesión mínima sin GNOME por los gestos multitáctiles del sistema." },
     { date: "2026-12-02", text: "Perfil de TV por defecto: <b>75″</b> (según el presupuesto de la propuesta)." },

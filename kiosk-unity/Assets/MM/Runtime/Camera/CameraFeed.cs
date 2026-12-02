@@ -10,13 +10,19 @@ namespace MM
         public float QuadW { get; private set; }
         public float QuadH { get; private set; }
         public string SourceName { get; private set; } = "—";
-        public bool HasFrame => Source != null && Source.width > 16;
+        public bool HasFrame => Source != null && Source.width > 16 && (_wct == null || _gotFrame);
 
         KioskConfig _cfg;
         Camera _cam;
         WebCamTexture _wct;
         Material _mat;
         Transform _quad;
+        bool _gotFrame;
+        float _startT;
+        int _fallback;   // resoluciones de respaldo ya probadas
+        // Solo se baja a 640×480 (lo que soporta casi toda webcam) y solo si se pidió más: en un cuarto oscuro la imagen
+        // también puede salir negra y no conviene degradar la resolución por eso.
+        static readonly Vector2Int[] Fallbacks = { new Vector2Int(640, 480) };
 
         public void Init(KioskConfig cfg, Camera cam)
         {
@@ -60,6 +66,8 @@ namespace MM
                 var name = src.StartsWith("webcam:") ? src.Substring(7) : devs[0].name;
                 _wct = new WebCamTexture(name, _cfg.cameraWidth, _cfg.cameraHeight, _cfg.cameraFps);
                 _wct.Play();
+                _gotFrame = false;
+                _startT = Time.unscaledTime;
                 Source = _wct;
                 SourceName = name;
             }
@@ -68,11 +76,39 @@ namespace MM
 
         void LateUpdate()
         {
+            // Si la cámara no entrega cuadros con la resolución pedida (p. ej. la del HP solo llega a 640×480 y en Linux
+            // falla con "Error mapping buffer"), se reintenta con resoluciones menores.
+            if (_wct != null && !_gotFrame)
+            {
+                // en Linux un búfer mal mapeado entrega cuadros "nuevos" pero negros: se mira el contenido
+                if (_wct.didUpdateThisFrame && !IsBlack(_wct)) { _gotFrame = true; Debug.Log($"[MM] cámara entregando {_wct.width}×{_wct.height}"); }
+                else if (Time.unscaledTime - _startT > 4f && _fallback < Fallbacks.Length
+                         && _cfg.cameraWidth * _cfg.cameraHeight > Fallbacks[_fallback].x * Fallbacks[_fallback].y)
+                {
+                    var r = Fallbacks[_fallback++];
+                    Debug.LogWarning($"[MM] la cámara no entrega {_cfg.cameraWidth}×{_cfg.cameraHeight}; pruebo {r.x}×{r.y}");
+                    _cfg.cameraWidth = r.x; _cfg.cameraHeight = r.y;
+                    Restart();
+                }
+            }
             QuadH = _cam.orthographicSize * 2f;
             QuadW = QuadH * _cam.aspect;
             _quad.localScale = new Vector3(QuadW, QuadH, 1f);
             _quad.localPosition = new Vector3(0, 0, 1f);
             if (HasFrame) ApplyParams(_mat, _cfg.mirror, false, QuadW / QuadH);
+        }
+
+        /// <summary>Muestra 8×8 píxeles; negro absoluto en todos = la cámara no está entregando imagen real.</summary>
+        static bool IsBlack(WebCamTexture t)
+        {
+            if (t.width <= 16 || t.height <= 16) return true;
+            for (int y = 1; y < 9; y++)
+                for (int x = 1; x < 9; x++)
+                {
+                    var c = t.GetPixel(t.width * x / 9, t.height * y / 9);
+                    if (c.r + c.g + c.b > 0.004f) return false; // ~1/255: un cuarto oscuro no es negro absoluto
+                }
+            return true;
         }
 
         public string Resolution => HasFrame ? $"{Source.width}×{Source.height}" : "—";

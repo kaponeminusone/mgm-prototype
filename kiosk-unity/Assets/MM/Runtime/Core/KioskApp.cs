@@ -19,6 +19,7 @@ namespace MM
     ///                                      y órdenes de sesión (next, go.Live, exp.Story, exp.Outfit…)
     ///   -mmDump &lt;ruta&gt;       guardar el primer JPEG enviado al nodo
     ///   -mmQuit               salir después de la última captura
+    ///   -mmStats &lt;s&gt;          línea de rendimiento en el log cada s segundos
     /// </summary>
     public class KioskApp : MonoBehaviour
     {
@@ -33,6 +34,7 @@ namespace MM
         readonly List<(float t, string path)> _shots = new List<(float, string)>();
         readonly List<(float t, string action)> _actions = new List<(float, string)>();
         bool _quitAfterShot, _noFrame;
+        float _statsEvery;
 
         void Awake()
         {
@@ -74,6 +76,7 @@ namespace MM
             _session = new GameObject("Session").AddComponent<SessionFlow>();
             _session.Init(Config, Vision, _companion, _photo, _frame, story, garment);
             gameObject.AddComponent<DebugHud>().Init(Config, Feed, Vision, sender);
+            if (_statsEvery > 0) gameObject.AddComponent<PerfLog>().Init(_statsEvery, Vision, _session);
             Vision.OnEvent += e => Debug.Log($"[MM] evento: {e}");
             Debug.Log($"[MM] kiosco listo · {SystemInfo.graphicsDeviceName} · {SystemInfo.graphicsDeviceType} · {Screen.width}×{Screen.height}");
         }
@@ -122,6 +125,7 @@ namespace MM
                     case "-mmAt": ParseList(Next(), _actions); break;
                     case "-mmDump": FrameSender.DumpPath = Next(); break;
                     case "-mmQuit": _quitAfterShot = true; break;
+                    case "-mmStats": float.TryParse(Next(), NumberStyles.Float, CultureInfo.InvariantCulture, out _statsEvery); break;
                 }
             }
             if (shot != null) _shots.Add((shotDelay, shot));
