@@ -28,6 +28,7 @@ namespace MM
         CartagenaFrame _frame;
         Companion _companion;
         PhotoBooth _photo;
+        SessionFlow _session;
         readonly List<(float t, string path)> _shots = new List<(float, string)>();
         readonly List<(float t, string action)> _actions = new List<(float, string)>();
         bool _quitAfterShot, _noFrame;
@@ -65,6 +66,8 @@ namespace MM
             _companion.Init(Config, Vision, sk, _frame, Feed);
             _photo = gameObject.AddComponent<PhotoBooth>();
             _photo.Init(_companion);
+            _session = new GameObject("Session").AddComponent<SessionFlow>();
+            _session.Init(Config, Vision, _companion, _photo, _frame);
             gameObject.AddComponent<DebugHud>().Init(Config, Feed, Vision, sender);
             Vision.OnEvent += e => Debug.Log($"[MM] evento: {e}");
             Debug.Log($"[MM] kiosco listo · {SystemInfo.graphicsDeviceName} · {SystemInfo.graphicsDeviceType} · {Screen.width}×{Screen.height}");
@@ -87,6 +90,7 @@ namespace MM
                 case "dismiss": _companion.Dismiss(); break;
                 case "pet": _companion.Pet(); break;
                 case "photo": _photo.StartCountdown(); break;
+                default: _session.Operator(action); break;
             }
         }
 

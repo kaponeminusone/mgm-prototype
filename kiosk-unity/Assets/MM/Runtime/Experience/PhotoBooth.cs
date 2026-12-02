@@ -10,6 +10,7 @@ namespace MM
     {
         public bool Running { get; private set; }
         public static string LastPhoto;
+        public event Action<string> OnPhoto;
 
         Companion _companion;
         int _count;
@@ -41,7 +42,10 @@ namespace MM
             ScreenCapture.CaptureScreenshot(LastPhoto);
             Debug.Log($"[MM] foto: {LastPhoto}");
             _flash = 1f;
-            yield return new WaitForSecondsRealtime(1.5f);
+            float w0 = Time.realtimeSinceStartup;
+            while (!File.Exists(LastPhoto) && Time.realtimeSinceStartup - w0 < 3f) yield return null;
+            yield return new WaitForSecondsRealtime(1.2f);
+            OnPhoto?.Invoke(LastPhoto);
             _companion.Posing = false;
             Running = false;
         }

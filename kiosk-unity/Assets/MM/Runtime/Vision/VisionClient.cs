@@ -38,7 +38,7 @@ namespace MM
     /// <summary>Recibe resultados del nodo (UDP 47802) y descubre el nodo por difusión (UDP 47800).</summary>
     public class VisionClient : MonoBehaviour
     {
-        public const int PortHello = 47800, PortFrames = 47801, PortResults = 47802;
+        public const int PortHello = 47800, PortFrames = 47801, PortResults = 47802, PortOperator = 47803;
         public static long NowMs => (long)(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency);
 
         public IPEndPoint NodeEndpoint { get; private set; }
@@ -50,7 +50,8 @@ namespace MM
         public event Action<string> OnEvent;
 
         KioskConfig _cfg;
-        UdpClient _rx, _hello;
+        UdpClient _rx, _hello, _op;
+        readonly System.Collections.Generic.Queue<string> _ops = new System.Collections.Generic.Queue<string>();
         volatile bool _run;
         readonly object _lock = new object();
         VisionResult _pending;
@@ -68,6 +69,8 @@ namespace MM
             _hello = Bind(PortHello);
             new Thread(() => Loop(_rx, OnResult)) { IsBackground = true, Name = "mm-vision-rx" }.Start();
             new Thread(() => Loop(_hello, OnHello)) { IsBackground = true, Name = "mm-vision-hello" }.Start();
+            _op = Bind(PortOperator);
+            new Thread(() => Loop(_op, OnOp)) { IsBackground = true, Name = "mm-operator" }.Start();
         }
 
         static UdpClient Bind(int port)
@@ -107,6 +110,7 @@ namespace MM
 
         void Update()
         {
+            DrainOps();
             VisionResult r; string hip, hname;
             lock (_lock) { r = _pending; _pending = null; hip = _helloIp; hname = _helloName; }
 
@@ -140,11 +144,32 @@ namespace MM
             }
         }
 
+        [Serializable] class OpMsg { public string t; public string cmd; }
+
+        void OnOp(byte[] data, IPEndPoint ep)
+        {
+            var m = JsonUtility.FromJson<OpMsg>(Encoding.UTF8.GetString(data));
+            if (m == null || string.IsNullOrEmpty(m.cmd)) return;
+            lock (_ops) _ops.Enqueue(m.cmd);
+        }
+
+        void DrainOps()
+        {
+            while (true)
+            {
+                string cmd;
+                lock (_ops) { if (_ops.Count == 0) break; cmd = _ops.Dequeue(); }
+                Debug.Log($"[MM] operador: {cmd}");
+                OnEvent?.Invoke(cmd.StartsWith("ev.") ? cmd.Substring(3) : "op." + cmd);
+            }
+        }
+
         void OnDestroy()
         {
             _run = false;
             _rx?.Close();
             _hello?.Close();
+            _op?.Close();
         }
     }
 }

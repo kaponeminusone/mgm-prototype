@@ -15,6 +15,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .operator import Operator
 from .pipeline import Pipeline
 from .protocol import FLAG_HANDS, PORT_FRAMES, PORT_HELLO, PORT_RESULTS, unpack_frame
 
@@ -84,6 +85,8 @@ def main():
     stop = threading.Event()
     threading.Thread(target=beacon, args=(stop, socket.gethostname()), daemon=True).start()
     stats = {"rx": 0, "tx": 0, "t0": time.time(), "pm": 0.0}
+    shared = {"kiosk": a.kiosk}
+    Operator(shared).start()
 
     def handle(rgb, addr_ip, frame_id, t_ms, want_hands):
         res = pipe.process(rgb, want_hands or a.hands)
@@ -116,6 +119,7 @@ def main():
                 if item is None:
                     continue
                 (ip, _), (frame_id, t_ms, w, h, rot, flags, jpeg) = item
+                shared["kiosk"] = ip
                 bgr = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
                 if bgr is None:
                     continue

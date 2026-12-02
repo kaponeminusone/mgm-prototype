@@ -1,5 +1,5 @@
 window.__journal({
-  updated: "2026-12-02 · C4: marco animado + iguana 3D",
+  updated: "2026-12-02 · C3: sesión completa S0–S10",
   milestones: [
     { id: "C1", title: "Entorno Unity y cámara", items: [
       { t: "Repositorio git + LFS", s: "d" },
@@ -23,9 +23,9 @@ window.__journal({
       { t: "Bajar latencia (hoy ~120 ms de captura a resultado)", s: "" }
     ]},
     { id: "C3", title: "Esqueleto de la sesión (P1)", items: [
-      { t: "Máquina de estados S0–S10 en gris", s: "" },
-      { t: "Intenciones: toque, teclado, operador, visión", s: "" },
-      { t: "Panel “Mago de Oz” web (puerto 8090)", s: "" },
+      { t: "Máquina de estados S0–S10 con pantallas UI Toolkit", s: "d" },
+      { t: "Entradas: toque, teclado (N/B), operador y visión", s: "d" },
+      { t: "Panel “Mago de Oz” web (puerto 8090)", s: "d" },
       { t: "Escalador gráfico v0 (perillas + presets)", s: "" }
     ]},
     { id: "C4", title: "Diferenciadores I", items: [
@@ -46,6 +46,9 @@ window.__journal({
     ]}
   ],
   entries: [
+    { date: "2026-12-02", title: "Recorrido completo de la sesión (S0–S10)", tags: ["C3"],
+      body: "<p>Pantallas en UI Toolkit, construidas en código con la paleta del marco: atracción, idioma ES/EN, elegir experiencia (las otras dos aparecen como “próximamente”), consentimiento, “da 3 pasos atrás” con medidor de distancia, en vivo, cuenta regresiva, revisión con la foto real, QR de prueba, encuesta y despedida. Los botones quedan dentro de la franja de alcance del TV de 75″. Se vuelve a la atracción tras 30 s sin nadie.</p><p>El panel <b>Mago de Oz</b> corre en el nodo: <code>http://localhost:8090</code> (o la IP del Pavilion desde el celular). Tiene botones para la sesión, el compañero y visión simulada (persona entra/sale, zona pose).</p>",
+      shots: ["shots/c3-sesion.png"] },
     { date: "2026-12-02", title: "Marco animado de Cartagena + iguana 3D interactiva", tags: ["C4", "arte"],
       body: "<p>Todo el arte es propio: 13 ilustraciones planas escritas como SVG (sombrero vueltiao, arepa de huevo, tambor alegre, gaita, maracas, buganvilla, ponchera de palenquera, banderines, palma, mariposa amarilla, corazón…) y exportadas a PNG con <code>art/render_art.py</code>. El marco entra con rebote, flota y se mece, tiene mariposas y lanza confeti cuando levantas la mano.</p><p>La iguana (como las del Parque del Centenario) está hecha y animada 100 % por código con mallas low-poly: camina con patas alternadas, mueve la cola, parpadea, cabecea como las iguanas reales, mira a la persona, responde a la caricia con corazones y se para a saludar en la foto. Usa el piso y la escala de la persona (tobillos y hombros). Secuencia: entra → junto a ti → caricia → cuenta → pose.</p>",
       shots: ["shots/c4-secuencia.png", "shots/c4-e-pose.png"] },

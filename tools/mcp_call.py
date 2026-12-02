@@ -57,7 +57,16 @@ def main():
                     print(json.dumps(t.get("inputSchema"), indent=1)[:4000])
         return
     tool = sys.argv[2]
-    args = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
+    args = {}
+    for a in sys.argv[3:]:
+        if a.startswith("{"):
+            args.update(json.loads(a))
+            continue
+        k, _, v = a.partition("=")
+        try:
+            args[k] = json.loads(v)
+        except json.JSONDecodeError:
+            args[k] = v
     _, msgs = post({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": tool, "arguments": args}}, sid)
     for m in msgs:
         if "result" in m:

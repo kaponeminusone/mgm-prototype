@@ -94,8 +94,39 @@ namespace MM.EditorTools
                 EditorSceneManager.SaveScene(scene, ScenePath);
             }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            SetupUI();
             AssetDatabase.SaveAssets();
             Debug.Log("[MM] CONFIGURACION OK");
+        }
+
+        /// <summary>Tema por defecto de UI Toolkit + PanelSettings 1080×1920 en Resources/UI.</summary>
+        [MenuItem("MM/Setup/3. Configurar UI")]
+        public static void SetupUI()
+        {
+            const string dir = "Assets/MM/Resources/UI";
+            Directory.CreateDirectory(dir);
+            var tssPath = $"{dir}/MMTheme.tss";
+            if (!File.Exists(tssPath))
+            {
+                File.WriteAllText(tssPath, "@import url(\"unity-theme://default\");\n");
+                AssetDatabase.ImportAsset(tssPath);
+            }
+            var psPath = $"{dir}/MMPanel.asset";
+            var ps = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(psPath);
+            if (ps == null)
+            {
+                ps = ScriptableObject.CreateInstance<UnityEngine.UIElements.PanelSettings>();
+                AssetDatabase.CreateAsset(ps, psPath);
+            }
+            ps.themeStyleSheet = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>(tssPath);
+            ps.scaleMode = UnityEngine.UIElements.PanelScaleMode.ScaleWithScreenSize;
+            ps.referenceResolution = new Vector2Int(1080, 1920);
+            ps.screenMatchMode = UnityEngine.UIElements.PanelScreenMatchMode.MatchWidthOrHeight;
+            ps.match = 1f;
+            ps.sortingOrder = 10;
+            EditorUtility.SetDirty(ps);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[MM] UI OK · tema {(ps.themeStyleSheet != null ? "sí" : "NO")}");
         }
 
         [MenuItem("MM/Build/Windows")]

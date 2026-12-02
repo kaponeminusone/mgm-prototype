@@ -62,6 +62,8 @@ namespace MM
                 case "t": return kb.tKey.wasPressedThisFrame;
                 case "f": return kb.fKey.wasPressedThisFrame;
                 case "space": return kb.spaceKey.wasPressedThisFrame;
+                case "n": return kb.nKey.wasPressedThisFrame;
+                case "b": return kb.bKey.wasPressedThisFrame;
             }
             return false;
 #else
@@ -96,7 +98,7 @@ namespace MM
                 pres,
                 $"perfil {_cfg.Profile.name} · GPU {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType})",
                 "<color=#9AA5AD>F1 HUD · F3 franja · P perfil · K esqueleto · H manos · M espejo · R rotar</color>",
-                "<color=#9AA5AD>C compañero · A acariciar · T/Espacio foto · F marco</color>",
+                "<color=#9AA5AD>C compañero · A acariciar · T foto · F marco · N/B sesión</color>",
             };
             float h = 20 + lines.Length * 38;
             GUI.color = new Color(0, 0, 0, 0.6f);
