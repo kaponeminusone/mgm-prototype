@@ -30,6 +30,9 @@ button:active{transform:scale(.97)} .m{background:#d6246e} .t{background:#1fa6a0
 <button onclick="c('go.Attract')">Atracción</button><button onclick="c('go.Choose')">Elegir</button><button onclick="c('go.Live')">En vivo</button>
 <button class="m" onclick="c('photo')">📸 Foto</button><button onclick="c('go.Survey')">Encuesta</button><button onclick="c('go.Goodbye')">Despedida</button>
 </div>
+<h2>Libro pop-up (pantalla Elegir)</h2><div class="g">
+<button class="t" onclick="c('book.prev')">‹ Página</button><button class="m" onclick="c('book.choose')">Elegir</button><button class="t" onclick="c('book.next')">Página ›</button>
+</div>
 <h2>Experiencia (salta a En vivo)</h2><div class="g">
 <button class="m" onclick="c('exp.Party')">Fiesta</button><button class="t" onclick="c('exp.Story')">Viaje a 1741</button><button class="y" onclick="c('exp.Outfit')">Traje de época</button>
 </div>

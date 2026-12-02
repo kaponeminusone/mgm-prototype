@@ -13,6 +13,8 @@ namespace MM
 
         public bool Visible => _st != St.Hidden;
         public bool Posing { get; set; }
+        /// <summary>Si entra sola al detectar a una persona (la sesión lo permite solo en "Fiesta del Caribe").</summary>
+        public bool AutoSummon { get; set; } = true;
 
         St _st = St.Hidden;
         float _stT;
@@ -36,7 +38,7 @@ namespace MM
             _cfg = cfg; _vis = vis; _sk = sk; _frame = frame; _feed = feed;
             Build();
             _root.gameObject.SetActive(false);
-            _vis.OnEvent += e => { if (e == "presence.enter") Summon(); };
+            _vis.OnEvent += e => { if (e == "presence.enter" && AutoSummon) Summon(); };
         }
 
         // ---------------- construcción ----------------

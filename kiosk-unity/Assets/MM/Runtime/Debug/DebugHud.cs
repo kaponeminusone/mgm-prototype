@@ -44,6 +44,10 @@ namespace MM
 
         public static bool Pressed(string key)
         {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            // en Linux/X11 la entrada clásica es la que recibe teclado y táctil
+            if (Input.GetKeyDown(key)) return true;
+#endif
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
             if (kb == null) return false;
@@ -67,7 +71,7 @@ namespace MM
             }
             return false;
 #else
-            return Input.GetKeyDown(key);
+            return false;
 #endif
         }
 

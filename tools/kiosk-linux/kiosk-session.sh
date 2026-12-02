@@ -30,7 +30,8 @@ unclutter --timeout 1 --jitter 5 &
 
 # el kiosco en bucle: si se cierra o se cae, vuelve a abrir
 while [ ! -f "$MGM/STOP" ]; do
-    echo "--- kiosco $(date '+%T')"
+    [ -f "$MGM/kiosk.env" ] && . "$MGM/kiosk.env"   # releer: ARGS cambia sin reiniciar la sesión
+    echo "--- kiosco $(date '+%T') $ARGS"
     "$MGM/kiosk/MagicMirror.x86_64" -screen-fullscreen 1 -logFile "$LOG/player.log" $ARGS
     echo "--- salió con $? $(date '+%T')"
     cp -f "$LOG/player.log" "$LOG/player-prev.log" 2>/dev/null

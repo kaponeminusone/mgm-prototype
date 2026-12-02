@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galería de ideas · Magic Mirror</title>
+<link rel="stylesheet" href="galeria/galeria.css">
+</head>
+<body>
+<svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#94A1AF"/><stop offset=".55" stop-color="#7E8B99"/><stop offset="1" stop-color="#6B7785"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <a class="back" href="index.html">← Journal</a>
+    <h1>Galería de ideas de interfaz</h1>
+    <p class="lede">Magic Mirror · papel recortado, pastel y vidrio. Cada maqueta es un marco vertical 9:16 a escala (270×480 = 1080×1920 ÷ 4). Muchas se pueden tocar o arrastrar.</p>
+    <div class="how">
+      <div>
+        <h2 class="h-how">Cómo responder</h2>
+        <p>Usa el ID de cada idea: <code>A2 sí</code>, <code>B3 no</code>, <code>C1 cambiar: menos azul</code>. También puedes marcar los botones <b>Sí / No / Cambiar</b> debajo de cada maqueta: la barra de abajo arma el texto y lo copias con un clic.</p>
+      </div>
+      <div>
+        <h2 class="h-how">Costo en la Intel HD 400 (30 fps)</h2>
+        <p><span class="cost bajo">bajo</span> transformadas de sprites, pocos draw calls ·
+           <span class="cost medio">medio</span> varias capas alfa a pantalla completa, mallas deformadas ·
+           <span class="cost alto">alto</span> blur real o sombras en tiempo real ·
+           <span class="cost fake">blur falso</span> vidrio imitado sin desenfoque real.</p>
+      </div>
+    </div>
+    <nav class="toc" id="toc"></nav>
+    <button id="motion" class="motion" type="button">⏸ Pausar animaciones</button>
+  </header>
+
+  <main id="gal"></main>
+
+  <footer class="foot">
+    <p>Arte: PNG propios del proyecto (<code>kiosk-unity/Assets/MM/Resources/Art/</code>) suavizados con filtro a pastel y borde blanco de papel; el resto es SVG/CSS dibujado aquí. Textos de ejemplo. El QR de F4 es de mentira.</p>
+  </footer>
+</div>
+
+<div id="bar" class="bar">
+  <span id="cnt">0 respuestas</span>
+  <output id="sum">Marca Sí / No / Cambiar en las maquetas…</output>
+  <button id="copy" type="button">Copiar</button>
+  <button id="clear" type="button" title="Borrar mis respuestas">Borrar</button>
+</div>
+
+<script src="galeria/galeria.js"></script>
+</body>
+</html>

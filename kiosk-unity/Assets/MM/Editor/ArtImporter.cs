@@ -8,7 +8,7 @@ namespace MM.EditorTools
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Contains("/Resources/Art/")) return;
+            if (!assetPath.Contains("/Resources/Art/") && !assetPath.Contains("/Resources/Paper/")) return;
             var ti = (TextureImporter)assetImporter;
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;

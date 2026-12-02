@@ -35,6 +35,7 @@ namespace MM
         readonly List<(float t, string action)> _actions = new List<(float, string)>();
         bool _quitAfterShot, _noFrame;
         float _statsEvery;
+        bool _inputDebug;
 
         void Awake()
         {
@@ -73,10 +74,16 @@ namespace MM
             story.Init(_frame);
             var garment = new GameObject("Garment").AddComponent<Garment>();
             garment.Init(Vision, sk, _frame);
+            var portal = new GameObject("PaperPortal").AddComponent<PaperPortal>();
+            portal.Init(Config, Feed, Vision);
+            var book = new GameObject("PopupBook").AddComponent<PopupBook>();
+            book.Init(cam);
             _session = new GameObject("Session").AddComponent<SessionFlow>();
-            _session.Init(Config, Vision, _companion, _photo, _frame, story, garment);
+            _session.Init(Config, Vision, _companion, _photo, _frame, story, garment, portal, book);
+            if (_noFrame) _session.SetFrameAllowed(false);
             gameObject.AddComponent<DebugHud>().Init(Config, Feed, Vision, sender);
             if (_statsEvery > 0) gameObject.AddComponent<PerfLog>().Init(_statsEvery, Vision, _session);
+            if (_inputDebug) { gameObject.AddComponent<InputProbe>(); SessionFlow.InputDebug = true; }
             Vision.OnEvent += e => Debug.Log($"[MM] evento: {e}");
             Debug.Log($"[MM] kiosco listo · {SystemInfo.graphicsDeviceName} · {SystemInfo.graphicsDeviceType} · {Screen.width}×{Screen.height}");
         }
@@ -125,6 +132,7 @@ namespace MM
                     case "-mmAt": ParseList(Next(), _actions); break;
                     case "-mmDump": FrameSender.DumpPath = Next(); break;
                     case "-mmQuit": _quitAfterShot = true; break;
+                    case "-mmInputDebug": _inputDebug = true; break;
                     case "-mmStats": float.TryParse(Next(), NumberStyles.Float, CultureInfo.InvariantCulture, out _statsEvery); break;
                 }
             }
