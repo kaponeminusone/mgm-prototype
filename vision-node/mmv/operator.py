@@ -30,6 +30,10 @@ button:active{transform:scale(.97)} .m{background:#d6246e} .t{background:#1fa6a0
 <button onclick="c('go.Attract')">Atracción</button><button onclick="c('go.Choose')">Elegir</button><button onclick="c('go.Live')">En vivo</button>
 <button class="m" onclick="c('photo')">📸 Foto</button><button onclick="c('go.Survey')">Encuesta</button><button onclick="c('go.Goodbye')">Despedida</button>
 </div>
+<h2>Idioma · foto · encuesta</h2><div class="g">
+<button class="m" onclick="c('lang.es')">Banderín ES</button><button class="t" onclick="c('lang.en')">Banderín EN</button><button class="m" onclick="c('photo.ok')">¡Me gusta! (foto)</button>
+<button onclick="c('survey.1')">Cara 1</button><button onclick="c('survey.3')">Cara 3</button><button onclick="c('survey.4')">Cara 4</button>
+</div>
 <h2>Libro pop-up (pantalla Elegir)</h2><div class="g">
 <button class="t" onclick="c('book.prev')">‹ Página</button><button class="m" onclick="c('book.choose')">Elegir</button><button class="t" onclick="c('book.next')">Página ›</button>
 </div>

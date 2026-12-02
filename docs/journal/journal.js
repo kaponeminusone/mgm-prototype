@@ -1,5 +1,5 @@
 window.__journal({
-  updated: "2026-12-02 · Historias con ritmo, Iguanas y vueltiao, 4 bienvenidas · papel 1:1 con la galería",
+  updated: "2026-12-02 · Flujo completo con las piezas de la galería (H1, E3/H3, E4, F2, F3/F4, G1, B1, E2)",
   milestones: [
     { id: "C1", title: "Entorno Unity y cámara", items: [
       { t: "Repositorio git + LFS", s: "d" },
@@ -70,25 +70,29 @@ window.__journal({
       { t: "Vidrio con blur falso y brillo sutil, sin destello que barre (A6, B6)", s: "" },
       { t: "Atracción: variantes C1 (portal de corales y peces que se mueven al acercarse; se dispersa desde el centro al tocar), C2 (telón, 2 hileras de banderines, figuritas y confeti al abrir), C3 (flores colombianas como orquídeas; mariposas en halo; más flores con la actividad) y C4 (balcones y un perrito abajo); sin botones de “Acércate”", s: "" },
       { t: "Libro túnel de capas (D2) con nube colgada que cae al cortar los hilos o sube", s: "" },
-      { t: "Transición acordeón de papel al elegir en el libro (E4)", s: "" },
+      { t: "Transición acordeón de papel al elegir en el libro (E4)", s: "d" },
       { t: "Audio sonando: icono animado pequeño (E2)", s: "d" },
-      { t: "Salir manteniendo presionada la ✕ (E2)", s: "" },
-      { t: "Foto: obturador de pétalos (F2); polaroid grande que se voltea y se abre como tarjeta de Instagram, QR pequeño al lado (F3/F4)", s: "" },
-      { t: "Encuesta con fichas de caras, texto tranquilo y sin nube (G1)", s: "" },
-      { t: "Ajustes con pestañas/marcapáginas (B5) y banderines de idioma: al tomar uno, el otro cae (H1)", s: "" },
+      { t: "Salir manteniendo presionada la ✕ (E2)", s: "d" },
+      { t: "Foto: obturador de pétalos (F2); polaroid grande que se voltea y se abre como tarjeta de Instagram, QR pequeño al lado (F3/F4)", s: "d" },
+      { t: "Encuesta con fichas de caras, texto tranquilo y sin nube (G1)", s: "d" },
+      { t: "Banderines de idioma: al tomar uno, el otro cae (H1)", s: "d" },
+      { t: "Ajustes con pestañas/marcapáginas (B5)", s: "" },
       { t: "Cards de cartón tipo Instagram para elegir ropa y ver las fotos del día (B2)", s: "" }
     ]},
     { id: "C8", title: "Interactividad y movimiento", items: [
-      { t: "Mantener presionado con anillo de progreso para confirmar (B1)", s: "" },
+      { t: "Mantener presionado con anillo de progreso para confirmar (B1)", s: "d" },
       { t: "Levantar la mano / agacharse para participar en la historia y en la foto (B4)", s: "" },
       { t: "Mano en el aire: tomar algo de un lado y llevarlo a otro, sin rastro visible (B7)", s: "" },
-      { t: "Silueta guía sutil que se colorea desde el contorno al quedarse quieto en el sitio (E3, H3)", s: "" },
+      { t: "Silueta guía sutil que se colorea desde el contorno al quedarse quieto en el sitio (E3, H3)", s: "d" },
       { t: "Marcas de distancia en el piso (olas de papel) que cambian durante la historia (E1)", s: "d" },
       { t: "Ventana acuática con burbujas, mar y cangrejos azules (B3)", s: "" },
       { t: "Historias en papercraft 3D / vóxeles: figuras que se acercan despacio y giran alrededor, como una caminata falsa (E6)", s: "" }
     ]}
   ],
   entries: [
+    { date: "2026-12-02", title: "El flujo completo con las piezas de la galería", tags: ["C7", "C8"],
+      body: "<p>Ahora todo el recorrido usa las piezas que elegiste, copiadas de las maquetas:</p><ul><li><b>Idioma (H1)</b>: dos banderines de papel cuelgan de un cordel y se mecen. Al tocar uno, se agranda con un vaivén y el otro se suelta y cae girando.</li><li><b>Elegir → acordeón (E4)</b>: al tocar el libro, la tarjeta de la experiencia se despliega en 4 franjas de papel, se queda un momento y se pliega dejando ver el consentimiento.</li><li><b>Ubicarse (E3/H3)</b>: una silueta punteada sutil. Si estás en el sitio y quieto, se colorea desde la línea guía hacia adentro; al completarse empieza sola (también queda “Listo”).</li><li><b>Salir (E2)</b>: una ✕ pequeña de vidrio arriba a la derecha; hay que mantenerla 1 s, con un anillo que se llena (B1). Al lado, el icono de audio.</li><li><b>Foto (F2)</b>: tras capturar (para que no salgan en la foto), 8 pétalos pastel se cierran sobre la pantalla y se abren con rebote.</li><li><b>Revisar (F3)</b>: una polaroid grande cae desde arriba y queda colgada de un cordel con una pinza, meciéndose. Fichas: repetir (tocar) y ✓ (mantener, con confeti).</li><li><b>Llevarla (F4)</b>: la polaroid se voltea y es una tarjeta tipo Instagram con el toque de cartón, con el QR pequeño al lado. Sin paso extra.</li><li><b>Encuesta (G1)</b>: bandeja de vidrio con 4 fichas de caras, texto tranquilo y sin nube. La elegida salta, gira y suelta corazones.</li><li><b>Bienvenidas</b>: si tocas antes de que se abran, primero se ve su apertura y luego avanza. El jardín se rehízo como la galería: suelo de papel, flores con tallo que brotan, mariposas que salen volando y giran sobre la cabeza.</li></ul><p>Los iconos se dibujan con Painter2D y los botones de mantener funcionan con el táctil del HP. El panel Mago de Oz tiene botones para banderín, foto y encuesta. En el HP todo corre a ~30 fps.</p>",
+      shots: ["shots/c7-flujo-galeria.jpg"] },
     { date: "2026-12-02", title: "Historias con ritmo, Iguanas y vueltiao, 4 bienvenidas y papel 1:1", tags: ["C5", "C7", "C8"],
       body: "<p><b>Historias</b>: el motor ahora funciona por datos. En cada fragmento un protagonista llega frenando, se detiene a un lado de la persona mientras se narra lo suyo y luego pasa hacia la cámara. El resto del entorno vuela más lento. Subtítulos de película, icono de audio pequeño y olas de papel abajo que marcan dónde pararse (se tiñen de verde si estás en el sitio). Las voces se regeneraron: el script de PowerShell se leía como ANSI y los acentos salían mal.</p><p><b>Iguanas y vueltiao</b> (4.ª página del libro): la iguana papercraft <b>cae de sorpresa</b> desde arriba, rebota y se queda contigo. Un <b>sombrero vueltiao en papercraft 3D</b> llega girando y al final te lo lanzan a la cabeza. Te lo quitas acercando la mano a la cabeza y te lo pones subiéndolo por encima (o tocándolo en la pantalla). Al ponértelo otra vez aparece “¡Posa con tu sombrero!” y, si aceptaste la foto, empieza la cuenta.</p><p><b>Bienvenidas</b> (rotan en cada atracción, o se fijan con <code>attractScene</code>): C1 arrecife, C2 teatrino (telón que se abre, dos hileras de banderines, figuritas y confeti), C3 jardín (orquídea Cattleya, heliconias, buganvilla; mariposas en halo alrededor de la cabeza; brotan más flores con el movimiento) y C4 balcones (fachadas pop-up y un perrito que menea la cola). Al tocar, la escena se dispersa.</p><p><b>Papel 1:1 con la galería</b>: las sombras ahora son las mismas de las maquetas, dos <code>drop-shadow</code> hacia abajo en tono cálido (contacto + ambiente, escaladas de 270 a 1080 px), sin bisel ni brillos, con grano fino y contorno blanco en las piezas. C1 replica la maqueta: sus colores, el hueco con la misma fórmula, cerrado a 0.34 sin nadie y abriéndose con rebote, vaivén de ±1.6°, peces low-poly, algas y burbujas. En el HP todo corre a ~30 fps.</p>",
       shots: ["shots/c7-escenas.png"] },

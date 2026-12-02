@@ -276,6 +276,74 @@ def leaf_fan(seed=0, color="#A7D7A3"):
     return compose((w, h), [("polys", leaves[::2], "#B5E3CB"), ("polys", leaves[1::2], "#9ED8B4")], k=6, style="pl", seed=100 + seed)
 
 
+# ---------------------------------------------------------------- C3 · jardín (1:1 con la galería)
+def ground_band(color, h_g, amp, n, seed, w_g=270):
+    """Suelo de papel: banda con borde superior ondulado (layer() de la galería), a 4 px de textura por px de maqueta."""
+    k = 4.0
+    w, h = int(w_g * k), int(h_g * k)
+    rnd = random.Random(seed)
+    p1, p2 = rnd.random() * 6.28, rnd.random() * 6.28
+    top = [(x, amp * k + amp * k * .9 * math.sin(x / w * n * 6.283 + p1) + amp * k * .3 * math.sin(x / w * n * 2.1 * 6.283 + p2))
+           for x in range(0, w + 1, 6)]
+    poly = top + [(w, h), (0, h)]
+    return compose((w, h), [("poly", poly, color)], k=k, style="pl", outline=0, seed=seed)
+
+
+def gallery_flower_head(cx, cy, size, color, center="#FCE7A2"):
+    """flowerSVG de la galería: 5 pétalos elípticos rotados 72° + centro, en una caja de 40 px escalada a 'size'."""
+    s = size / 40
+    parts = []
+    for i in range(5):
+        a = math.radians(i * 72)
+        pts = []
+        for t in np.linspace(0, 2 * math.pi, 28):
+            ex, ey = 20 + 7 * math.cos(t), 9 + 10 * math.sin(t)
+            dx, dy = ex - 20, ey - 20
+            pts.append((cx + (20 + dx * math.cos(a) - dy * math.sin(a) - 20) * s, cy + (20 + dx * math.sin(a) + dy * math.cos(a) - 20) * s))
+        parts.append(("poly", pts, color))
+    parts.append(("ellipse", (cx - 6 * s, cy - 6 * s, cx + 6 * s, cy + 6 * s), center))
+    return parts
+
+
+def stem_flower(head, color, w_g, h_g, seed=0):
+    """Flor de la galería: tallo curvo (#8CCB9C), hoja (#B5E3CB) y cabeza; la cabeza puede ser 'daisy' u 'orchid'."""
+    k = 4.0
+    w, h = w_g * k, h_g * k
+    cx = w / 2
+    stem = bezier_path([(cx, h), ((cx - 6 * k, h * .6), (cx + 6 * k, h * .4), (cx, w * .7))])
+    parts = [("line", stem, "#8CCB9C", 3 * k)]
+    lx, ly = cx, h * .72
+    leaf = bezier_path([(lx, ly), ((lx - 14 * k, ly - 4 * k), (lx - 20 * k, ly - 16 * k), (lx - 16 * k, ly - 24 * k)),
+                        ((lx - 6 * k, ly - 22 * k), (lx, ly - 12 * k), (lx, ly))])
+    parts.append(("poly", leaf, "#B5E3CB"))
+    if head == "daisy":
+        parts += gallery_flower_head(cx, w * .5, w, color)
+    else:   # orquídea Cattleya en la punta del tallo
+        cy = w * .5
+        r = w * .5
+        parts += [("polys", [petal(cx, cy, r * .95, r * .4, a) for a in (0, 125, 235)], "#F3D3EE"),
+                  ("polys", [petal(cx, cy, r * .9, r * .62, a) for a in (60, 300)], color),
+                  ("poly", petal(cx, cy + r * .05, r * .8, r * .55, 180), "#D9559B"),
+                  ("poly", petal(cx, cy + r * .05, r * .5, r * .28, 180), "#FFE08A")]
+    return compose((int(w), int(h)), parts, k=k, style="pl", outline=.3, seed=seed)
+
+
+WING = [(30, 15), ((24, 3), (8, -1), (3, 6)), ((-1, 12), (6, 18), (30, 18)), ((14, 20), (6, 25), (9, 31)), ((12, 36), (25, 29), (30, 20))]
+
+
+def butterfly(c1, c2):
+    """bfly de la galería: dos alas (path WING en 30×34) con contorno blanco, dos lunares y el cuerpo."""
+    k = 5.0
+    wing = bezier_path(WING)
+    left = [(x * k, (y + 1) * k) for x, y in wing]
+    right = [((60 - x) * k, (y + 1) * k) for x, y in wing]
+    parts = [("poly", left, c1), ("poly", right, c1),
+             ("ellipse", (9 * k, 7 * k, 15 * k, 13 * k), c2), ("ellipse", (12.8 * k, 24.8 * k, 17.2 * k, 29.2 * k), c2),
+             ("ellipse", (45 * k, 7 * k, 51 * k, 13 * k), c2), ("ellipse", (42.8 * k, 24.8 * k, 47.2 * k, 29.2 * k), c2),
+             ("line", [(30 * k, 4 * k), (30 * k, 21 * k)], "#5B4A60", 3 * k)]
+    return compose((int(60 * k), int(36 * k)), parts, k=k, style="piece", outline=.28, seed=200)
+
+
 # ---------------------------------------------------------------- C4 · balcones
 HOUSE = ["#FCD3BE", "#C6E6DC", "#F7E6C4", "#F6C4D8"]
 
@@ -345,6 +413,16 @@ def main():
         made[f"scene_person_{k}"] = person(c, hat, seed=k)
     for k in range(2):
         made[f"scene_orchid_{k}"] = orchid(k)
+    made["scene_ground_back"] = ground_band("#B5E3CB", 120, 10, 2, 31, w_g=310)
+    made["scene_ground_front"] = ground_band("#9ED8B4", 60, 8, 3, 32, w_g=310)
+    F = [("daisy", "#F6B5C6", 54, 110), ("daisy", "#FCE7A2", 40, 74), ("orchid", "#EAB8E6", 46, 128), ("daisy", "#F5A99F", 40, 86),
+         ("daisy", "#FFD3DF", 52, 118), ("daisy", "#A8DADC", 36, 70), ("orchid", "#F6C4E6", 44, 96), ("daisy", "#CDB8E8", 46, 100)]
+    for i, (hd, col, fw, fh) in enumerate(F):
+        made[f"scene_flower_{i}"] = stem_flower(hd, col, fw, fh, seed=150 + i)
+    BF = [("#F6B5C6", "#FCE7A2"), ("#A8DADC", "#FFF1D6"), ("#CDB8E8", "#FBD3DC"), ("#FCE7A2", "#F5A99F"),
+          ("#B9E3C6", "#FFF1D6"), ("#F5A99F", "#FCE7A2"), ("#FBD3DC", "#CDB8E8")]
+    for i, (c1, c2) in enumerate(BF):
+        made[f"scene_bfly_{i}"] = butterfly(c1, c2)
     made["scene_heliconia"] = heliconia()
     made["scene_bougain"] = bougainvillea()
     made["scene_leaves"] = leaf_fan()

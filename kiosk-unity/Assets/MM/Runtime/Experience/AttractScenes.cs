@@ -12,6 +12,11 @@ namespace MM
     {
         public bool Visible { get; private set; }
         public abstract string Name { get; }
+        /// <summary>Ya se abrió (por presencia o por un toque) y se vio su animación de apertura.</summary>
+        public bool Opened => Present > 0.95f;
+        bool _engaged;
+        /// <summary>Un toque antes de que alguien se acerque: la escena hace su apertura completa (como si llegara alguien).</summary>
+        public void Engage() { _engaged = true; }
 
         protected CameraFeed Feed;
         protected VisionClient Vis;
@@ -40,7 +45,7 @@ namespace MM
 
         public void Show()
         {
-            Visible = true; Leaving = false; Leave = 0; T = 0; Present = 0; Activity = 0;
+            Visible = true; Leaving = false; Leave = 0; T = 0; Present = 0; Activity = 0; _engaged = false;
             gameObject.SetActive(true);
             OnShow();
         }
@@ -54,7 +59,7 @@ namespace MM
         {
             float dt = Time.deltaTime;
             T += dt;
-            bool here = Vis.Connected && Vis.Latest != null && Vis.Latest.presence;
+            bool here = _engaged || (Vis.Connected && Vis.Latest != null && Vis.Latest.presence);
             Present = Mathf.MoveTowards(Present, here ? 1 : 0, dt * (here ? 1.2f : 0.5f));
             // actividad: cuánto se mueve la persona (cabeza), sube con el movimiento y baja despacio
             if (Head(out var hp))
@@ -313,71 +318,121 @@ namespace MM
     }
 
     // =====================================================================================================
-    /// <summary>C3 · Jardín: orquídeas (flor nacional), heliconias, buganvillas y hojas que crecen desde abajo y los
-    /// costados; con la actividad de la persona brotan más. Mariposas en halo alrededor de la cabeza y otras libres.</summary>
+    /// <summary>C3 · Jardín (como la galería): suelo de papel en dos bandas, flores con tallo que brotan del suelo como
+    /// pop-up (escalonadas) y se mecen; con el movimiento de la persona brotan más. Las mariposas salen de entre las
+    /// flores, vuelan hacia arriba y luego algunas giran en halo sobre la cabeza y otras revolotean a los lados.</summary>
     public class GardenScene : AttractScene
     {
         public override string Name => "jardín";
-        class Plant { public SpriteRenderer R; public Vector3 Pos; public float H, Rot, Need, Grow, Phase; }
-        readonly List<Plant> _plants = new List<Plant>();
-        readonly List<(SpriteRenderer r, float phase, bool halo, float rad)> _flies = new List<(SpriteRenderer, float, bool, float)>();
+        class Flower { public SpriteRenderer R; public float X, H, Grow, Need, Delay, Phase; }
+        class Bfly { public SpriteRenderer R; public Vector3 Start, Out, Pos; public float Dl, Dur, Phase; public bool Halo; }
+        readonly List<Flower> _flowers = new List<Flower>();
+        readonly List<Bfly> _bf = new List<Bfly>();
+        SpriteRenderer _groundBack, _groundFront;
+        float _openT = -1;
 
         protected override void Build()
         {
-            var rnd = new System.Random(3);
-            string[] kinds = { "scene_leaves", "scene_heliconia", "scene_orchid_0", "scene_bougain", "scene_orchid_1", "scene_leaves" };
-            for (int i = 0; i < 26; i++)
+            _groundBack = Sprite("scene_ground_back", 10);
+            _groundFront = Sprite("scene_ground_front", 40);
+            // [x izquierda, ancho, alto] en px de maqueta (270×480). Las 6 primeras como la galería; el resto brota con la actividad.
+            var spots = new[] { (8f, 54f, 110f), (56f, 40f, 74f), (96f, 46f, 128f), (150f, 40f, 86f), (190f, 52f, 118f), (232f, 36f, 70f),
+                                (30f, 44f, 96f), (124f, 40f, 80f), (210f, 46f, 100f), (-4f, 40f, 70f), (76f, 36f, 64f), (170f, 38f, 90f),
+                                (250f, 40f, 104f), (110f, 44f, 112f) };
+            for (int i = 0; i < spots.Length; i++)
             {
-                string k = kinds[i % kinds.Length];
-                bool side = i >= 16;
-                float x, y, rot;
-                if (!side) { x = Mathf.Lerp(-5.4f, 5.4f, (i + (float)rnd.NextDouble() * 0.6f) / 16f); y = -9.6f; rot = (float)(rnd.NextDouble() - 0.5) * 20f; }
-                else { bool left = i % 2 == 0; x = left ? -5.4f : 5.4f; y = Mathf.Lerp(-7f, 6f, (float)rnd.NextDouble()); rot = left ? -70f : 70f; }
-                var r = Sprite(k, 30 + i % 7);
-                float h = k == "scene_heliconia" ? 4.2f : k == "scene_leaves" ? 2.8f : 1.7f;
-                // las primeras 6 siempre; el resto brota según la actividad
-                _plants.Add(new Plant { R = r, Pos = new Vector3(x, y, Z - 0.01f), H = h * (side ? 0.8f : 1f), Rot = rot, Need = i < 6 ? 0 : (i - 6) / 20f, Phase = (float)rnd.NextDouble() * 6f });
+                var (x, w, h) = spots[i];
+                var r = Sprite($"scene_flower_{i % 8}", 20 + (i % 3));
+                _flowers.Add(new Flower { R = r, X = x + w / 2, H = h, Need = i < 9 ? 0 : (i - 8) / 6f, Delay = (i % 6) * 0.11f, Phase = i * 0.6f });
             }
             for (int i = 0; i < 7; i++)
             {
-                var r = Sprite("p_butterfly", 90);
-                _flies.Add((r, i * 1.1f, i < 4, 1.3f + i * 0.25f));
+                var r = Sprite($"scene_bfly_{i}", 60);
+                var rnd = new System.Random(40 + i);
+                _bf.Add(new Bfly
+                {
+                    R = r, Start = new Vector3(30 + i * 32, 360 + (i % 2) * 20, 0),
+                    Out = new Vector3(rnd.Next(-60, 60), rnd.Next(-330, -220), 0),
+                    Dl = i * 0.16f, Dur = 4f + (float)rnd.NextDouble() * 1.5f, Phase = i * 1.3f, Halo = i % 2 == 0,
+                });
             }
         }
 
+        protected override void OnShow() { _openT = -1; foreach (var f in _flowers) f.Grow = 0; }
+
+        // px de maqueta (origen arriba-izquierda, 270×480) → mundo
+        Vector3 G(float x, float y) { float g = W / 270f; return new Vector3((x - 135f) * g, (240f - y) * g, 0); }
+
         protected override void Tick(float dt)
         {
-            float bloom = Mathf.Clamp01(0.15f + Present * 0.35f + Activity * 0.8f);
-            foreach (var p in _plants)
+            float g = W / 270f;
+            bool open = Present > 0.5f && !Leaving;
+            if (open && _openT < 0) _openT = 0;
+            if (_openT >= 0) _openT += dt;
+            float lv = Smooth(Leave * 1.3f);
+
+            // suelo: banda de atrás (alto 120) y de adelante (60), bajan al dispersarse
+            foreach (var (r, hgt) in new[] { (_groundBack, 120f), (_groundFront, 60f) })
             {
-                float want = Leaving ? 0 : (bloom >= p.Need ? 1 : 0);
-                p.Grow = Mathf.MoveTowards(p.Grow, want, dt * (want > p.Grow ? 0.9f : 2.2f));
-                float g = p.Grow < 1 ? EaseOutBack(p.Grow) : 1;
-                float s = ScaleFor(p.R, p.H) * g;
-                // pivote en la base: el sprite tiene el pivote al centro, se corre medio alto hacia arriba
-                float hh = p.H * g * 0.5f;
-                float a = (p.Rot + Mathf.Sin(T * 1.1f + p.Phase) * 4f) * Mathf.Deg2Rad;
-                p.R.transform.localPosition = p.Pos + new Vector3(-Mathf.Sin(a) * hh, Mathf.Cos(a) * hh, 0);
-                p.R.transform.localEulerAngles = new Vector3(0, 0, a * Mathf.Rad2Deg);
-                p.R.transform.localScale = new Vector3(s, s, 1);
+                float s = 310f * g / r.sprite.bounds.size.x;
+                r.transform.localScale = new Vector3(s, s, 1);
+                float hh = r.sprite.bounds.size.y * s;
+                float intro = Smooth(T * 1.5f);
+                r.transform.localPosition = new Vector3(0, -H / 2 + hh / 2 - 12f * g - (1 - intro) * hh - lv * hh, Z - (hgt < 100 ? 0.03f : 0.01f));
             }
-            bool head = Head(out var hp);
-            foreach (var f in _flies)
+
+            // flores: brotan del suelo (escala vertical con rebote, como el rotateX de la galería) y se mecen desde la base
+            float bloom = Mathf.Clamp01(Activity * 1.2f + Present * 0.15f);
+            foreach (var f in _flowers)
             {
-                Vector3 pos;
-                float t = T * (f.halo ? 1.2f : 0.7f) + f.phase;
-                if (f.halo && head && !Leaving)
-                    pos = hp + new Vector3(Mathf.Cos(t) * f.rad, 0.9f + Mathf.Sin(t) * f.rad * 0.35f, 0);   // halo sobre la cabeza
+                bool want = open && bloom >= f.Need && _openT > f.Delay;
+                f.Grow = Mathf.MoveTowards(f.Grow, want && !Leaving ? 1 : 0, dt / (want ? 0.7f : 0.35f));
+                float k = f.Grow < 1 ? EaseOutBack(f.Grow) : 1;
+                float h = f.H * g;
+                float s = ScaleFor(f.R, h);
+                f.R.transform.localScale = new Vector3(s, s * Mathf.Max(0.001f, k), 1);
+                float ang = Mathf.Sin((T + f.Phase) / 3f * Mathf.PI) * 3f * k;
+                float a = ang * Mathf.Deg2Rad;
+                var b = G(f.X, 480f - 20f);
+                b.y -= lv * h;
+                f.R.transform.localPosition = new Vector3(b.x - Mathf.Sin(a) * h * k * 0.5f, b.y + Mathf.Cos(a) * h * k * 0.5f, Z - 0.02f);
+                f.R.transform.localEulerAngles = new Vector3(0, 0, ang);
+            }
+
+            // mariposas: esperan entre las flores, salen volando hacia arriba y luego revolotean (halo sobre la cabeza o a los lados)
+            bool head = Head(out var hp);
+            foreach (var b in _bf)
+            {
+                float t = _openT - 1.3f - b.Dl;
+                Vector3 target;
+                float alpha;
+                if (t < 0) { target = G(b.Start.x + 20, b.Start.y); alpha = 0; }
+                else if (t < b.Dur)
+                {
+                    float k = 1 - Mathf.Pow(1 - t / b.Dur, 3);
+                    target = G(b.Start.x + 20 + b.Out.x * k, b.Start.y + b.Out.y * k) + new Vector3(Mathf.Sin(t * 2.5f + b.Phase) * 0.4f, 0, 0);
+                    alpha = Mathf.Clamp01(t * 3f);
+                }
                 else
-                    pos = new Vector3(Mathf.Sin(t) * 3.8f, Mathf.Sin(t * 1.7f) * 4f + 1f, 0);
-                if (Leaving) pos += new Vector3(Mathf.Sign(pos.x) * Leave * 6f, Leave * 8f, 0);
-                var cur = f.r.transform.localPosition;
-                var next = Vector3.Lerp(cur, new Vector3(pos.x, pos.y, Z - 0.08f), dt * 3f);
-                float flap = 0.35f + Mathf.Abs(Mathf.Sin(T * 10f + f.phase)) * 0.65f;
-                float s = ScaleFor(f.r, 0.75f);
-                f.r.transform.localScale = new Vector3(s * flap * (next.x >= cur.x ? 1 : -1), s, 1);
-                f.r.transform.localPosition = next;
-                f.r.color = new Color(1, 1, 1, Mathf.Clamp01(T) * (1 - Leave));
+                {
+                    float u = T * 0.8f + b.Phase;
+                    if (b.Halo && head)
+                        target = hp + new Vector3(Mathf.Cos(u) * 1.7f, 1.5f + Mathf.Sin(u) * 0.45f, 0);         // halo sobre la cabeza
+                    else
+                    {
+                        float side = b.Start.x < 135 ? -1 : 1;                                                  // a los lados, nunca en la cara
+                        target = new Vector3(side * (W * 0.33f + Mathf.Sin(u) * 0.8f), Mathf.Sin(u * 0.7f) * 2.5f + 1f, 0);
+                    }
+                    alpha = 1;
+                }
+                if (Leaving) target += new Vector3(Mathf.Sign(target.x == 0 ? 1 : target.x) * Leave * 7f, Leave * 9f, 0);
+                b.Pos = t < 0 ? target : Vector3.Lerp(b.Pos, target, dt * (t < b.Dur ? 8f : 2.5f));
+                float flap = 0.35f + Mathf.Abs(Mathf.Sin(T * 13f + b.Phase)) * 0.65f;   // aleteo de .24 s
+                float s = ScaleFor(b.R, 23f * g * 1.25f);
+                b.R.transform.localScale = new Vector3(s * flap, s, 1);
+                b.R.transform.localPosition = new Vector3(b.Pos.x, b.Pos.y, Z - 0.08f);
+                b.R.transform.localEulerAngles = new Vector3(0, 0, Mathf.Sin(T * 2f + b.Phase) * 12f);
+                b.R.color = new Color(1, 1, 1, alpha * (1 - Leave));
             }
         }
     }

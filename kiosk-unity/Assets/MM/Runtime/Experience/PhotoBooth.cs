@@ -13,6 +13,8 @@ namespace MM
         public event Action<string> OnPhoto;
         /// <summary>Si la iguana entra a posar en la foto (solo en "Fiesta del Caribe").</summary>
         public bool WithCompanion { get; set; } = true;
+        /// <summary>Obturador de pétalos (F2): si está, reemplaza el destello blanco.</summary>
+        public PetalShutter Shutter { get; set; }
 
         Companion _companion;
         int _count;
@@ -43,7 +45,7 @@ namespace MM
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(LastPhoto);
             Debug.Log($"[MM] foto: {LastPhoto}");
-            _flash = 1f;
+            if (Shutter != null) Shutter.Snap(); else _flash = 1f;   // la captura ya se pidió: los pétalos no salen en la foto
             float w0 = Time.realtimeSinceStartup;
             while (!File.Exists(LastPhoto) && Time.realtimeSinceStartup - w0 < 3f) yield return null;
             yield return new WaitForSecondsRealtime(1.2f);

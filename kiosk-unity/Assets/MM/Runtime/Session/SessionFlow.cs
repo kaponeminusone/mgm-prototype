@@ -40,6 +40,16 @@ namespace MM
         AttractScene Scene => _sceneIdx >= 0 ? _scenes[_sceneIdx] : null;
         float _hatPhaseT = -1;
         VisualElement _audioIcon;
+        LanguagePennants _pennants;
+        GuideSilhouette _ghost;
+        AccordionCard _acc;
+        PetalShutter _shutter;
+        readonly List<HoldButton> _holds = new List<HoldButton>();
+        VisualElement _pola, _tray;
+        readonly List<Button> _chips = new List<Button>();
+        float _flipT = -1, _pickT = -1, _ghostDoneT = -1;
+        int _pickIdx = -1;
+        Vector3 _lastNose;
         VisualElement _cloud;
         Label _cloudTitle, _cloudSub;
         VisualElement _root, _screen, _controls, _top, _side;
@@ -56,6 +66,12 @@ namespace MM
             StoryDirector story, Garment garment, PaperPortal portal, PopupBook book, VueltiaoHat hat, AttractScene[] scenes)
         {
             _hat = hat; _scenes = scenes;
+            _pennants = new GameObject("Banderines").AddComponent<LanguagePennants>(); _pennants.Init(KioskApp.Feed);
+            _pennants.OnPick += l => { if (State == S.Language) { _lang = l; Next(); } };
+            _ghost = new GameObject("Silueta").AddComponent<GuideSilhouette>(); _ghost.Init(KioskApp.Feed);
+            _acc = new GameObject("Acordeon").AddComponent<AccordionCard>(); _acc.Init(KioskApp.Feed);
+            _shutter = new GameObject("Obturador").AddComponent<PetalShutter>(); _shutter.Init(KioskApp.Feed);
+            photo.Shutter = _shutter;
             story.Finished += () => { if (Experience == Exp.Iguana && State == S.Live) { _hatPhaseT = 0; Build(); } };
             _cfg = cfg; _vis = vis; _companion = companion; _photo = photo; _frame = frame; _story = story; _garment = garment;
             _portal = portal; _book = book;
@@ -102,6 +118,7 @@ namespace MM
         {
             State = s;
             _stateT = 0;
+            _advanceAt = -1;
             _idleT = 0;
             _fade = 0;
             Build();
@@ -149,6 +166,8 @@ namespace MM
             else if (s == S.Goodbye) { if (Scene != null && !Scene.Visible) Scene.Show(); }
             else if (Scene != null && Scene.Visible) Scene.Disperse();
             if (s == S.Choose) { if (!_book.Visible) _book.Show((int)Experience); } else if (_book.Visible) _book.Hide();
+            if (s == S.Language) _pennants.Show(); else _pennants.Hide();
+            if (s == S.Position) { _ghost.Show(); _ghostDoneT = -1; } else _ghost.Hide();
             bool frame = _frameWanted && !storyExp && live;
             if (frame != _frame.Visible) _frame.SetVisible(frame);
 
@@ -159,8 +178,13 @@ namespace MM
 
         void Choose(Exp e)
         {
+            if (_acc.gameObject.activeSelf) return;
             Experience = e;
-            Next();
+            _book.Hide();
+            _root.style.display = DisplayStyle.None;   // la tarjeta del acordeón ocupa la pantalla
+            string key = e == Exp.Party ? "party" : e == Exp.Story ? "story" : e == Exp.Outfit ? "outfit" : "iguana";
+            _acc.Play(key, _lang, () => { _root.style.display = DisplayStyle.Flex; Next(); });
+            return;
         }
 
         public void Next()
@@ -212,6 +236,11 @@ namespace MM
                 case "dismiss": _companion.Dismiss(); break;
                 case "pet": _companion.Pet(); break;
                 case "book.next": _book.Turn(1); break;
+                case "lang.es": _pennants.Pick(0); break;
+                case "lang.en": _pennants.Pick(1); break;
+                case "photo.ok": if (State == S.Review && _flipT < 0) _flipT = 0; break;
+                case "survey.1": case "survey.2": case "survey.3": case "survey.4":
+                    if (State == S.Survey && _pickIdx < 0 && _chips.Count == 4) { _pickIdx = cmd[7] - '1'; _pickT = 0; _survey.Add(_pickIdx + 1); } break;
                 case "scene.next": if (State == S.Attract) { _cfg.attractScene = -1; Go(S.Attract); } break;
                 case "book.prev": _book.Turn(-1); break;
                 case "book.choose": if (State == S.Choose) Choose((Exp)_book.Index); break;
@@ -229,6 +258,7 @@ namespace MM
         }
 
         public static bool InputDebug;
+        float _advanceAt = -1;
         static FontDefinition _semi, _medium;
         static FontDefinition SemiBold => _semi.font != null ? _semi : (_semi = FontDefinition.FromFont(Resources.Load<Font>("Fonts/Fredoka-SemiBold")));
         static FontDefinition Medium => _medium.font != null ? _medium : (_medium = FontDefinition.FromFont(Resources.Load<Font>("Fonts/Fredoka-Medium")));
@@ -277,11 +307,19 @@ namespace MM
             if (State == S.Goodbye && _stateT > 5f) Go(S.Attract);
             if (State == S.Deliver && _stateT > 30f) Go(S.Survey);
 
-            if (State == S.Position) UpdateMeter();
+            if (State == S.Position) UpdatePosition(dt);
+            UpdateHolds(dt);
+            UpdateReviewAndSurvey(dt);
             if (State == S.Live && (Experience == Exp.Story || Experience == Exp.Iguana)) UpdateStoryPanel();
             UpdateAudioIcon();
             if (State == S.Live && Experience == Exp.Iguana) UpdateHatPhase(dt);
-            if (State == S.Attract && PressBegan() && _stateT > 0.8f) Next();   // en la atracción, cualquier toque
+            // en la atracción, cualquier toque: si la escena aún no se abrió, primero se abre (se ve su animación) y luego avanza
+            if (State == S.Attract && PressBegan() && _stateT > 0.8f && _advanceAt < 0)
+            {
+                if (Scene != null && !Scene.Opened) { Scene.Engage(); _advanceAt = Time.unscaledTime + 1.8f; }
+                else _advanceAt = Time.unscaledTime + 0.25f;
+            }
+            if (_advanceAt > 0 && Time.unscaledTime >= _advanceAt) { _advanceAt = -1; if (State == S.Attract) Next(); }
             if (_cloudFront != null && _cloudFront.panel != null)
             {
                 float t = Time.unscaledTime;
@@ -326,6 +364,8 @@ namespace MM
         {
             _root.Clear();
             _cloud = null; _cloudTitle = _cloudSub = null; _cloudBack = _cloudFront = null; _audioIcon = null;
+            _holds.Clear(); _pola = null; _tray = null;
+            _root.style.display = DisplayStyle.Flex;
             _screen = new VisualElement { pickingMode = PickingMode.Ignore };
             _screen.style.position = Position.Absolute;
             _screen.style.left = 0; _screen.style.right = 0; _screen.style.top = 0; _screen.style.bottom = 0;
@@ -356,13 +396,9 @@ namespace MM
             {
                 case S.Attract:
                     Cloud("Espejo Mágico", present ? "¡Hola! Toca para empezar" : "Acércate · Come closer");
-                    TapHint(present ? "toca · tap" : "");
                     break;
                 case S.Language:
-                    Cloud("¡Hola!  ·  Hi!", "Elige tu idioma · Choose your language");
-                    Rail("Español", Coral, () => { _lang = "es"; Next(); }, right: false, slot: 1);
-                    Rail("English", Aqua, () => { _lang = "en"; Next(); }, right: true, slot: 1);
-                    break;
+                    break;   // H1: banderines de papel colgados (LanguagePennants); tocar uno y el otro cae
                 case S.Choose:
                     Cloud("", "");
                     UpdateCloud(_book.Index);
@@ -399,17 +435,8 @@ namespace MM
                     CornerBack();
                     break;
                 case S.Position:
-                    Cloud(T("3 pasos atrás", "3 steps back"), T("Hasta que te veas completo", "Until you see your whole body"));
-                    var meter = new VisualElement { name = "meter", pickingMode = PickingMode.Ignore };
-                    meter.style.position = Position.Absolute;
-                    meter.style.top = 470; meter.style.left = 290; meter.style.width = 500; meter.style.height = 22;
-                    meter.style.backgroundColor = new Color(1, 1, 1, 0.35f);
-                    Round(meter, 11);
-                    var fill = new VisualElement { name = "fill", pickingMode = PickingMode.Ignore };
-                    fill.style.height = Length.Percent(100); fill.style.width = Length.Percent(0); fill.style.backgroundColor = Yel;
-                    Round(fill, 11);
-                    meter.Add(fill);
-                    _screen.Add(meter);
+                    // E3/H3: silueta guía sutil que se colorea desde el contorno al quedarse quieto en el sitio
+                    Cloud(T("3 pasos atrás", "3 steps back"), T("Párate dentro de la silueta", "Stand inside the silhouette"));
                     Rail(T("Listo", "Ready"), Coral, Next, right: true, slot: 1);
                     CornerBack();
                     break;
@@ -426,50 +453,50 @@ namespace MM
                         case Exp.Outfit: Chip(T("muévete: el traje te sigue", "move: the outfit follows you")); break;
                     }
                     Rail(_consent ? T("Foto", "Photo") : T("Terminar", "Finish"), Coral, Next, right: true, slot: 2);
+                    // E2: salir manteniendo presionada la ✕ (pequeña, arriba a la derecha)
+                    var exit = Hold("x", new Color(1, 1, 1, 0.5f), 116, 1f, () => Go(S.Goodbye));
+                    exit.style.top = 40; exit.style.right = 40;
                     break;
                 case S.Countdown:
                     break;
                 case S.Review:
-                    if (_photoTex != null)
+                    BuildPolaroid(back: false);
+                    // fichas: repetir (tocar) y ¡me gusta! (mantener presionado, B1)
+                    if (_retakes < 2)
                     {
-                        // polaroid de papel: aquí sí al centro, porque lo que se mira es la foto
-                        var pol = new VisualElement { pickingMode = PickingMode.Ignore };
-                        pol.style.position = Position.Absolute;
-                        pol.style.top = 260; pol.style.left = 300; pol.style.width = 480; pol.style.height = 900;
-                        pol.style.backgroundColor = Cream;
-                        pol.style.paddingTop = pol.style.paddingLeft = pol.style.paddingRight = 22; pol.style.paddingBottom = 90;
-                        pol.style.rotate = new Rotate(-3);
-                        Round(pol, 8);
-                        var img = new Image { image = _photoTex, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
-                        img.style.flexGrow = 1;
-                        pol.Add(img);
-                        _screen.Add(pol);
+                        var redo = new Button(() => { _retakes++; Go(S.Countdown); }) { text = "" };
+                        redo.userData = (Action)(() => { _retakes++; Go(S.Countdown); });
+                        Token(redo, new Color(0.96f, 0.84f, 0.88f), 210);
+                        redo.Add(new IconElement("redo", 96, Ink2));
+                        redo.style.left = 220; redo.style.top = 1480;
+                        _screen.Add(redo);
                     }
-                    Rail(T("Repetir", "Retake"), Aqua, () => { _retakes++; Go(S.Countdown); }, right: false, slot: 1, enabled: _retakes < 2);
-                    Rail(T("¡Me gusta!", "Love it!"), Coral, Next, right: true, slot: 1);
+                    var yes = Hold("check", new Color(0.80f, 0.93f, 0.85f), 210, 1.1f, () =>
+                    {
+                        if (Camera.main != null) _frame.Burst(Camera.main.ScreenToWorldPoint(new Vector3(Screen.width * 0.64f, Screen.height * 0.18f, 5)), 40);
+                        _flipT = 0;   // la polaroid se voltea y pasa a la tarjeta para compartir
+                    });
+                    yes.style.left = 600; yes.style.top = 1480;
                     break;
                 case S.Deliver:
-                    Cloud(T("Llévatela", "Take it home"), T("Escanea el código con tu celular", "Scan the code with your phone"));
+                    BuildPolaroid(back: true);
+                    // F4: el QR va pequeño junto a la tarjeta, sin paso extra
                     var qr = FakeQr();
                     qr.style.position = Position.Absolute;
-                    qr.style.right = 40; qr.style.top = _bandTop;
-                    qr.style.scale = new Scale(Vector3.one * 0.8f);
+                    qr.style.right = 36; qr.style.top = 1290;
+                    qr.style.scale = new Scale(Vector3.one * 0.55f);
                     qr.style.transformOrigin = new TransformOrigin(Length.Percent(100), 0);
                     _screen.Add(qr);
-                    Rail(T("Listo", "Done"), Coral, Next, right: false, slot: 1);
+                    var ql = new Label(T("descárgala", "download")) { pickingMode = PickingMode.Ignore };
+                    ql.style.position = Position.Absolute; ql.style.right = 36; ql.style.top = 1560; ql.style.width = 260;
+                    ql.style.unityTextAlign = TextAnchor.MiddleCenter; ql.style.fontSize = 32; ql.style.color = Color.white;
+                    ql.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 6, color = new Color(0, 0, 0, 0.6f) };
+                    _screen.Add(ql);
+                    var done = Rail(T("Listo", "Done"), Coral, Next, right: false, slot: 2);
+                    done.style.top = 1500; done.style.left = 60;
                     break;
                 case S.Survey:
-                    Cloud(T("¿Te gustó?", "Did you like it?"), "");
-                    Color[] cols = { new Color(0.7f, 0.74f, 0.8f), Yel, Aqua, Coral };
-                    string[] lbl = { "1", "2", "3", "4" };
-                    for (int i = 0; i < 4; i++)
-                    {
-                        int score = i + 1;
-                        // dos fichas en cada riel: el centro queda libre
-                        var b = Rail(lbl[i] + "★", cols[i], () => { _survey.Add(score); Debug.Log($"[MM] encuesta: {score}"); Next(); },
-                                     right: i >= 2, slot: i % 2 == 0 ? 0 : 2, width: 150);
-                        b.style.height = 150; Round(b, 75);
-                    }
+                    BuildSurvey();
                     break;
                 case S.Goodbye:
                     Cloud(T("¡Gracias!", "Thank you!"), T("Busca la iguana en el Parque del Centenario", "Find the iguanas at Centenario Park"));
@@ -485,7 +512,7 @@ namespace MM
             {
                 _audioIcon = new VisualElement { pickingMode = PickingMode.Ignore };
                 _audioIcon.style.position = Position.Absolute;
-                _audioIcon.style.top = 60; _audioIcon.style.right = 60; _audioIcon.style.height = 44;
+                _audioIcon.style.top = 76; _audioIcon.style.right = 190; _audioIcon.style.height = 44;
                 _audioIcon.style.flexDirection = FlexDirection.Row; _audioIcon.style.alignItems = Align.FlexEnd;
                 for (int i = 0; i < 4; i++)
                 {
@@ -525,6 +552,214 @@ namespace MM
             if (rewore && before < 900f) { _hatPhaseT = 1000f; Build(); return; }   // pasa a "¡Posa!"
             if (!rewore && _hatPhaseT > 15f && before <= 15f) { _hatPhaseT = 1000f; Build(); return; }
             if (_hatPhaseT >= 1002.5f && before < 1002.5f && _consent) Go(S.Countdown);
+        }
+
+        // ---------------- piezas de la galería (B1, E2, E3/H3, F3, F4, G1) ----------------
+        HoldButton Hold(string icon, Color bg, float size, float duration, Action done)
+        {
+            var h = new HoldButton(icon, bg, size, duration, done);
+            _holds.Add(h);
+            _screen.Add(h);
+            return h;
+        }
+
+        static void Token(VisualElement b, Color bg, float size)
+        {
+            b.style.position = Position.Absolute;
+            b.style.width = size; b.style.height = size;
+            b.style.backgroundColor = bg;
+            b.style.alignItems = Align.Center; b.style.justifyContent = Justify.Center;
+            b.style.borderTopLeftRadius = b.style.borderTopRightRadius = b.style.borderBottomLeftRadius = b.style.borderBottomRightRadius = size / 2;
+            b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = 0;
+        }
+
+        Vector2 PointerPanel(out bool down)
+        {
+            down = false;
+#if ENABLE_LEGACY_INPUT_MANAGER
+            Vector2 sp = Input.mousePosition;
+            if (Input.touchCount > 0) { sp = Input.GetTouch(0).position; down = true; }
+            else down = Input.GetMouseButton(0);
+            if (_root?.panel == null) return Vector2.zero;
+            return RuntimePanelUtils.ScreenToPanel(_root.panel, new Vector2(sp.x, Screen.height - sp.y));
+#else
+            return Vector2.zero;
+#endif
+        }
+
+        void UpdateHolds(float dt)
+        {
+            if (_holds.Count == 0) return;
+            var pp = PointerPanel(out bool down);
+            var picked = down && _root.panel != null ? _root.panel.Pick(pp) : null;
+            foreach (var h in _holds)
+            {
+                if (h.panel == null) continue;
+                bool over = false;
+                for (var e = picked; e != null; e = e.parent) if (e == h) { over = true; break; }
+                if (!over && down && h.worldBound.Contains(pp)) over = true;
+                h.Tick(over, dt);
+            }
+        }
+
+        /// <summary>E3/H3: en el sitio (distancia correcta) y quieto → la silueta se colorea; completa → empieza.</summary>
+        void UpdatePosition(float dt)
+        {
+            var r = _vis.Latest;
+            bool inPlace = false;
+            if (_vis.Connected && r != null && r.presence && r.HasPose)
+            {
+                var nose = new Vector3(r.P(0).x, r.P(0).y, 0);
+                bool still = Vector3.Distance(nose, _lastNose) < 0.025f;
+                _lastNose = Vector3.Lerp(_lastNose, nose, 0.5f);
+                bool far = r.dist_m <= 0 || (r.dist_m > 1.2f && r.dist_m < 2.6f);
+                inPlace = still && far;
+            }
+            _ghost.Feed01(inPlace, dt);
+            if (_ghost.Complete && _ghostDoneT < 0) _ghostDoneT = 0;
+            if (_ghostDoneT >= 0) { _ghostDoneT += dt; if (_ghostDoneT > 0.6f) { _ghostDoneT = -1; Next(); } }
+        }
+
+        /// <summary>F3: polaroid grande colgada de un cordel con pinza; F4: al voltearse es una tarjeta para compartir.</summary>
+        void BuildPolaroid(bool back)
+        {
+            _screen.Add(new CordElement());
+            _pola = new VisualElement { pickingMode = PickingMode.Ignore };
+            _pola.style.position = Position.Absolute;
+            _pola.style.left = 150; _pola.style.top = 200; _pola.style.width = 780; _pola.style.height = 1080;
+            var cardTex = Resources.Load<Texture2D>("Paper/ui_card");
+            _pola.style.backgroundImage = new StyleBackground(cardTex);
+            _pola.style.unitySliceLeft = _pola.style.unitySliceRight = 70;
+            _pola.style.unitySliceTop = 70; _pola.style.unitySliceBottom = 90;
+            _pola.style.paddingLeft = _pola.style.paddingRight = 70; _pola.style.paddingTop = 72;
+            _pola.style.transformOrigin = new TransformOrigin(Length.Percent(50), 0);
+            if (!back)
+            {
+                var img = new Image { image = _photoTex, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
+                img.style.height = 820;
+                _pola.Add(img);
+                var cap = new Label("Cartagena · 2026") { pickingMode = PickingMode.Ignore };
+                cap.style.unityTextAlign = TextAnchor.MiddleCenter; cap.style.fontSize = 46; cap.style.marginTop = 30;
+                cap.style.color = new Color(0.42f, 0.35f, 0.40f);
+                _pola.Add(cap);
+                _pola.style.translate = new Translate(0, -1400);
+            }
+            else
+            {
+                // tarjeta tipo Instagram con el toque de cartón
+                var head = new VisualElement { pickingMode = PickingMode.Ignore };
+                head.style.flexDirection = FlexDirection.Row; head.style.alignItems = Align.Center; head.style.marginBottom = 18;
+                var av = new VisualElement { pickingMode = PickingMode.Ignore };
+                av.style.width = 78; av.style.height = 78; av.style.backgroundColor = Coral; Round(av, 39);
+                av.style.borderTopWidth = av.style.borderBottomWidth = av.style.borderLeftWidth = av.style.borderRightWidth = 4;
+                av.style.borderTopColor = av.style.borderBottomColor = av.style.borderLeftColor = av.style.borderRightColor = Color.white;
+                head.Add(av);
+                var names = new VisualElement { pickingMode = PickingMode.Ignore }; names.style.marginLeft = 18;
+                var n1 = new Label("espejomagico") { pickingMode = PickingMode.Ignore }; n1.style.fontSize = 36; n1.style.unityFontDefinition = SemiBold; n1.style.color = Ink2;
+                var n2 = new Label("Cartagena de Indias") { pickingMode = PickingMode.Ignore }; n2.style.fontSize = 28; n2.style.color = new Color(Ink2.r, Ink2.g, Ink2.b, 0.7f);
+                names.Add(n1); names.Add(n2); head.Add(names);
+                _pola.Add(head);
+                var img = new Image { image = _photoTex, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
+                img.style.height = 700; Round(img, 10);
+                _pola.Add(img);
+                var acts = new VisualElement { pickingMode = PickingMode.Ignore };
+                acts.style.flexDirection = FlexDirection.Row; acts.style.marginTop = 18;
+                acts.Add(new IconElement("heart", 70, Coral));
+                var c2 = new IconElement("comment", 70, Ink2); c2.style.marginLeft = 22; acts.Add(c2);
+                var c3 = new IconElement("share", 70, Ink2); c3.style.marginLeft = 22; acts.Add(c3);
+                _pola.Add(acts);
+                var tag = new Label("#EspejoMágico  #Cartagena") { pickingMode = PickingMode.Ignore };
+                tag.style.fontSize = 32; tag.style.color = Ink2; tag.style.marginTop = 8;
+                _pola.Add(tag);
+                _pola.style.scale = new Scale(new Vector3(0, 1, 1));
+            }
+            var clip = new VisualElement { pickingMode = PickingMode.Ignore };
+            clip.style.position = Position.Absolute; clip.style.left = 390 - 54; clip.style.top = -70;
+            clip.style.width = 108; clip.style.height = 135;
+            clip.style.backgroundImage = new StyleBackground(Resources.Load<Texture2D>("Paper/ui_clip"));
+            _pola.Add(clip);
+            _screen.Add(_pola);
+            _flipT = -1;
+        }
+
+        /// <summary>G1: bandeja de vidrio con cuatro fichas de caras; la elegida salta y suelta corazones. Sin nube.</summary>
+        void BuildSurvey()
+        {
+            _chips.Clear(); _pickIdx = -1; _pickT = -1;
+            var q = new Label(T("¿Qué tal te pareció?", "How did you like it?")) { pickingMode = PickingMode.Ignore };
+            q.style.position = Position.Absolute; q.style.left = 0; q.style.right = 0; q.style.bottom = 440;
+            q.style.unityTextAlign = TextAnchor.MiddleCenter; q.style.fontSize = 44; q.style.color = Color.white;
+            q.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 8, color = new Color(0, 0, 0, 0.55f) };
+            _screen.Add(q);
+            _tray = new VisualElement();
+            _tray.style.position = Position.Absolute;
+            _tray.style.left = 56; _tray.style.right = 56; _tray.style.bottom = 112; _tray.style.height = 290;
+            _tray.style.backgroundColor = new Color(1, 1, 1, 0.42f);
+            Round(_tray, 120);
+            _tray.style.borderTopWidth = 3; _tray.style.borderTopColor = new Color(1, 1, 1, 0.95f);
+            _tray.style.borderLeftWidth = _tray.style.borderRightWidth = _tray.style.borderBottomWidth = 2;
+            _tray.style.borderLeftColor = _tray.style.borderRightColor = _tray.style.borderBottomColor = new Color(1, 1, 1, 0.5f);
+            _tray.style.flexDirection = FlexDirection.Row; _tray.style.justifyContent = Justify.SpaceAround; _tray.style.alignItems = Align.Center;
+            _screen.Add(_tray);
+            for (int i = 0; i < 4; i++)
+            {
+                int k = i;
+                Action pick = () => { if (_pickIdx < 0) { _pickIdx = k; _pickT = 0; _survey.Add(k + 1); Debug.Log($"[MM] encuesta: {k + 1}"); } };
+                var b = new Button(pick) { text = "", userData = pick };
+                b.style.width = 200; b.style.height = 220;
+                b.style.backgroundColor = Color.clear;
+                b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = 0;
+                b.style.backgroundImage = new StyleBackground(Resources.Load<Texture2D>($"Paper/ui_face_{i}"));
+                _tray.Add(b);
+                _chips.Add(b);
+            }
+        }
+
+        void UpdateReviewAndSurvey(float dt)
+        {
+            float t = Time.unscaledTime;
+            if (_pola != null && _pola.panel != null)
+            {
+                if (State == S.Review)
+                {
+                    // cae desde arriba (drop 1.7 s) y luego se mece colgada (sway 3.4 s)
+                    float k = Mathf.Clamp01(_stateT / 1.7f);
+                    float e = 1 - Mathf.Pow(1 - k, 3);
+                    _pola.style.translate = new Translate(0, -1400 * (1 - e));
+                    float rot = Mathf.Lerp(-8f, 0, e) + Mathf.Sin(t / 3.4f * Mathf.PI) * 2f * e;
+                    _pola.style.rotate = new Rotate(rot);
+                    if (_flipT >= 0)
+                    {
+                        _flipT += dt;
+                        _pola.style.scale = new Scale(new Vector3(Mathf.Max(0, 1 - _flipT / 0.3f), 1, 1));
+                        if (_flipT >= 0.3f) { _flipT = -1; Next(); }
+                    }
+                }
+                else if (State == S.Deliver)
+                {
+                    float k = Mathf.Clamp01(_stateT / 0.35f);
+                    _pola.style.scale = new Scale(new Vector3(k, 1, 1));
+                    _pola.style.rotate = new Rotate(Mathf.Sin(t / 3.4f * Mathf.PI) * 1.5f);
+                }
+            }
+            if (State == S.Survey && _pickIdx >= 0)
+            {
+                _pickT += dt;
+                float e = Mathf.Clamp01(_pickT / 0.45f);
+                for (int i = 0; i < _chips.Count; i++)
+                {
+                    var c = _chips[i];
+                    if (i == _pickIdx) { c.style.translate = new Translate(0, -120 * e); c.style.scale = new Scale(Vector3.one * (1 + 0.3f * e)); c.style.rotate = new Rotate(360 * Mathf.Clamp01(_pickT / 0.7f)); }
+                    else { c.style.scale = new Scale(Vector3.one * (1 - 0.18f * e)); c.style.opacity = 1 - 0.55f * e; }
+                }
+                if (_pickT < 0.6f && Mathf.FloorToInt(_pickT / 0.14f) != Mathf.FloorToInt((_pickT - dt) / 0.14f) && Camera.main != null)
+                {
+                    var wp = _chips[_pickIdx].worldBound.center;
+                    var w = Camera.main.ScreenToWorldPoint(new Vector3(wp.x / 1080f * Screen.width, Screen.height - wp.y / 1920f * Screen.height, 5));
+                    _frame.Hearts(w + new Vector3(0, 1.2f, 0), 1);
+                }
+                if (_pickT > 1.6f) { _pickIdx = -1; Next(); }
+            }
         }
 
         // ---------------- piezas de diseño de espejo ----------------
