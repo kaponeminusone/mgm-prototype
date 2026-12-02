@@ -91,11 +91,13 @@ namespace MM
             Vector3 eL = _sk.ToWorld(r.P(7)), eR = _sk.ToWorld(r.P(8));
             if (eL.x > eR.x) (eL, eR) = (eR, eL);
             width = Vector3.Distance(eL, eR);
+            // de perfil las orejas casi se juntan: el ancho de la cabeza se estima también con los hombros
+            if (r.Vis(11) > 0.3f && r.Vis(12) > 0.3f) width = Mathf.Max(width, Vector3.Distance(_sk.ToWorld(r.P(11)), _sk.ToWorld(r.P(12))) * 0.45f);
             var mid = (eL + eR) / 2;
             var d = (eR - eL).normalized;
             var up = new Vector3(-d.y, d.x, 0);
             if (up.y < 0) up = -up;
-            top = mid + up * width * 0.85f;
+            top = mid + up * width * 0.42f;   // el ala se apoya a la altura de la frente; la copa cubre la cabeza
             tilt = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             return true;
         }
@@ -119,6 +121,13 @@ namespace MM
             return true;
         }
 
+        /// <summary>Quitar/poner por código (operador y pruebas), igual que tocarlo.</summary>
+        public void Toggle()
+        {
+            if (State == St.OnHead) { _vel = new Vector3(1.5f, 2f, 0); Set(St.Loose); }
+            else if (State == St.Loose || State == St.Held) PutOn();
+        }
+
         void PutOn()
         {
             Set(St.OnHead);
@@ -132,8 +141,8 @@ namespace MM
             _stT += dt;
             _spin += dt * 50f;
             bool head = Head(out var top, out var hw, out var tilt);
-            float size = head ? hw * 1.7f : 1.6f;
-            var restRot = Quaternion.Euler(14f, 0, tilt);   // inclinado hacia la cámara para que se vea el ala
+            float size = head ? hw * 1.15f : 1.6f;          // ala de radio 1 → diámetro ≈ 2.3 anchos de cabeza (vueltiao real)
+            var restRot = Quaternion.Euler(9f, 0, tilt);      // casi de frente: el ala se ve como elipse fina y la copa se lee
 
             switch (State)
             {
@@ -185,12 +194,27 @@ namespace MM
                 case St.Loose:
                 {
                     // cae un poco y queda flotando junto al hombro, esperando a que lo tomen
-                    var rest = head ? top + new Vector3(hw * 2.2f, -hw * 2.6f, 0) : new Vector3(3f, -2f, Z);
+                    // a un costado, fuera del cuerpo y a la altura del hombro (nunca delante de la cara)
+                    var rest = new Vector3(3f, -2f, Z);
+                    if (head)
+                    {
+                        float side = top.x > 0 ? -1f : 1f;
+                        var r0 = _vis.Latest;
+                        float shY = top.y - hw * 1.6f, shX = top.x + side * hw * 1.4f;
+                        if (r0 != null && r0.HasPose && r0.Vis(11) > 0.4f && r0.Vis(12) > 0.4f)
+                        {
+                            Vector3 a = _sk.ToWorld(r0.P(11)), b = _sk.ToWorld(r0.P(12));
+                            var outer = side * a.x > side * b.x ? a : b;
+                            shX = outer.x; shY = outer.y;
+                        }
+                        float limit = _sk != null ? 4.6f : 4.6f;
+                        rest = new Vector3(Mathf.Clamp(shX + side * size * 1.4f, -limit, limit), shY + size * 0.2f, Z);
+                    }
                     var pos = transform.position + _vel * dt;
                     _vel = Vector3.Lerp(_vel, Vector3.zero, dt * 2f);
                     pos = Vector3.Lerp(pos, new Vector3(rest.x, rest.y + Mathf.Sin(_stT * 2f) * 0.1f, Z), dt * 2.5f);
                     transform.position = pos;
-                    _model.localRotation = Quaternion.Euler(30f, _spin * 0.6f, Mathf.Sin(_stT * 1.7f) * 8f);
+                    _model.localRotation = Quaternion.Euler(22f, _spin * 0.6f, Mathf.Sin(_stT * 1.7f) * 6f);
                     // tomarlo de nuevo con la mano
                     foreach (int w in new[] { 15, 16 })
                         if (_stT > 1f && Wrist(w, out var wp) && Vector2.Distance(wp, transform.position) < size * 0.8f) { _hand = w; Set(St.Held); break; }

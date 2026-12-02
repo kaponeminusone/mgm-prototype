@@ -240,6 +240,7 @@ namespace MM
                 case "dismiss": _companion.Dismiss(); break;
                 case "pet": _companion.Pet(); break;
                 case "book.next": _book.Turn(1); break;
+                case "hat.toggle": _hat.Toggle(); break;
                 case "lang.es": _pennants.Pick(0); break;
                 case "lang.en": _pennants.Pick(1); break;
                 case "photo.ok": if (State == S.Review && _flipT < 0) _flipT = 0; break;
@@ -448,7 +449,7 @@ namespace MM
                 case S.Live:
                     switch (Experience)
                     {
-                        case Exp.Party: Chip(T("acaricia a la iguana · mano arriba = confeti", "pet the iguana · hand up = confetti")); break;
+                        case Exp.Party: Chip(T("acaricia a la iguana", "pet the iguana")); break;
                         case Exp.Story: BuildStoryPanel(); break;
                         case Exp.Iguana:
                             if (_hatPhaseT < 0) BuildStoryPanel();
