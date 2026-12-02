@@ -148,13 +148,15 @@ namespace MM
     }
 
     // =====================================================================================================
-    /// <summary>F2 · Obturador de pétalos: 8 pétalos de colores se cierran sobre la pantalla (después de capturar, para
-    /// que no salgan en la foto), destello y se vuelven a abrir con rebote.</summary>
+    /// <summary>F2 · Obturador de pétalos (como la galería): 8 pétalos de colores esperan afuera girados 22°; al capturar
+    /// convergen al centro en 0.3 s (iris que se cierra), destello, y vuelven a abrirse con rebote en 0.9 s. Luego
+    /// aparece la miniatura de la foto abajo a la derecha. Se dispara después de pedir la captura: no sale en la foto.</summary>
     public class PetalShutter : PaperWidget
     {
         static readonly string[] Cols = { "#F5A99F", "#FCE7A2", "#A8DADC", "#CDB8E8", "#FBD3DC", "#B9E3C6", "#FFC9A9", "#BFE6EA" };
         readonly SpriteRenderer[] _p = new SpriteRenderer[8];
-        SpriteRenderer _flash;
+        SpriteRenderer _flash, _thumb, _thumbBorder;
+        Texture2D _thumbTex;
         float _t = -1;
 
         protected override void Build()
@@ -166,40 +168,72 @@ namespace MM
                 _p[i].color = c;
             }
             var t = new Texture2D(4, 4); var px = new Color[16]; for (int i = 0; i < 16; i++) px[i] = Color.white; t.SetPixels(px); t.Apply();
-            var go = new GameObject("destello"); go.transform.SetParent(transform, false);
-            _flash = go.AddComponent<SpriteRenderer>();
-            _flash.sprite = UnityEngine.Sprite.Create(t, new Rect(0, 0, 4, 4), new Vector2(.5f, .5f), 4f);
-            _flash.sharedMaterial = Mat; _flash.sortingOrder = 1510;
+            var white = UnityEngine.Sprite.Create(t, new Rect(0, 0, 4, 4), new Vector2(.5f, .5f), 4f);
+            _flash = Solid("destello", white, 1510);
+            _thumbBorder = Solid("marco", white, 1511);
+            _thumb = Solid("miniatura", white, 1512);
         }
 
-        /// <summary>Cierra (0.3 s), destello, y abre (0.9 s).</summary>
-        public void Snap() { _t = 0; gameObject.SetActive(true); }
+        SpriteRenderer Solid(string name, UnityEngine.Sprite s, int order)
+        {
+            var go = new GameObject(name); go.transform.SetParent(transform, false);
+            var r = go.AddComponent<SpriteRenderer>();
+            r.sprite = s; r.sharedMaterial = Mat; r.sortingOrder = order;
+            return r;
+        }
+
+        public void Snap() { _t = 0; _thumb.enabled = _thumbBorder.enabled = false; gameObject.SetActive(true); }
         public bool Busy => _t >= 0;
 
-        static float Back(float x) { const float c1 = 1.6f, c3 = c1 + 1; x = Mathf.Clamp01(x); return 1 + c3 * Mathf.Pow(x - 1, 3) + c1 * Mathf.Pow(x - 1, 2); }
+        // cubic-bezier(.6,0,.9,.5): arranca lento y acelera (cierre); cubic-bezier(.3,1.25,.45,1): rebote (apertura)
+        static float EaseIn(float x) { x = Mathf.Clamp01(x); return x * x * x; }
+        static float Back(float x) { const float c1 = 1.3f, c3 = c1 + 1; x = Mathf.Clamp01(x); return 1 + c3 * Mathf.Pow(x - 1, 3) + c1 * Mathf.Pow(x - 1, 2); }
 
         void Update()
         {
             if (_t < 0) return;
             _t += Time.deltaTime;
-            // abierto = 1 (afuera), cerrado = 0 (cubre). Cierra en 0.3 s, queda 0.15 s, abre en 0.9 s con rebote
-            float open = _t < 0.3f ? 1 - Mathf.Pow(_t / 0.3f, 2) : _t < 0.45f ? 0 : Back((_t - 0.45f) / 0.9f);
-            float len = 700f * G;                         // R = 700 px de maqueta
+            // estado: 1 = abierto (pétalos afuera, girados), 0 = cerrado (cubren todo)
+            float open = _t < 0.3f ? 1 - EaseIn(_t / 0.3f) : _t < 0.6f ? 0 : Back((_t - 0.6f) / 0.9f);
+            float len = 700f * G;                         // largo del pétalo: R = 700 px de maqueta
             for (int i = 0; i < 8; i++)
             {
-                float a = i * 45f;
+                float a = -i * 45f;                       // en la galería el eje y va hacia abajo: en Unity se invierte el ángulo
                 var dir = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), 0);
-                var s = len / _p[i].sprite.bounds.size.x;
+                float s = len / _p[i].sprite.bounds.size.x;
                 _p[i].transform.localScale = new Vector3(s, s, 1);
-                // galería: abierto = translate(cos·340, sin·340) rotate(22°)
-                _p[i].transform.localPosition = dir * 340f * G * open + new Vector3(0, 0, -3f);
-                _p[i].transform.localEulerAngles = new Vector3(0, 0, -a + 22f * open);
+                // abierto: translate(cos·340, sin·340) rotate(22deg) (horario en CSS = negativo en Unity)
+                _p[i].transform.localPosition = dir * 340f * G * open + new Vector3(0, 0, -3f - i * 0.001f);
+                _p[i].transform.localEulerAngles = new Vector3(0, 0, a - 22f * open);
             }
-            float f = _t < 0.35f ? 0 : Mathf.Clamp01(1 - (_t - 0.35f) / 0.5f);
-            _flash.transform.localScale = new Vector3(W * 1.1f, H * 1.1f, 1);
+            // destello justo cuando se cierra (como .flash a los 1850 ms)
+            float f = _t < 0.3f ? 0 : Mathf.Clamp01(1 - (_t - 0.3f) / 0.45f);
+            _flash.transform.localScale = new Vector3(W * 1.2f, H * 1.2f, 1);
             _flash.transform.localPosition = new Vector3(0, 0, -3.1f);
-            _flash.color = new Color(1, 1, 1, f * 0.9f);
-            if (_t > 1.4f) { _t = -1; gameObject.SetActive(false); }
+            _flash.color = new Color(1, 1, 1, f * 0.85f);
+            // miniatura (.shot): 48×70 px con borde blanco de 3 px, abajo a la derecha, aparece con rebote
+            if (_t > 1.2f && _thumbTex == null && PhotoBooth.LastPhoto != null && System.IO.File.Exists(PhotoBooth.LastPhoto))
+            {
+                try
+                {
+                    _thumbTex = new Texture2D(2, 2);
+                    _thumbTex.LoadImage(System.IO.File.ReadAllBytes(PhotoBooth.LastPhoto));
+                    _thumb.sprite = UnityEngine.Sprite.Create(_thumbTex, new Rect(0, 0, _thumbTex.width, _thumbTex.height), new Vector2(1, 0), 100f);
+                }
+                catch { _thumbTex = null; }
+            }
+            if (_thumbTex != null)
+            {
+                float k = Back(Mathf.Clamp01((_t - 1.25f) / 0.5f));
+                _thumb.enabled = _thumbBorder.enabled = true;
+                float tw = 48f * G * k, th = 70f * G * k, b = 3f * G * k;
+                var corner = new Vector3(W / 2 - 12f * G, -H / 2 + 12f * G, -3.2f);
+                _thumb.transform.localScale = new Vector3(tw / _thumb.sprite.bounds.size.x, th / _thumb.sprite.bounds.size.y, 1);
+                _thumb.transform.localPosition = corner - new Vector3(b, -b, 0.01f);
+                _thumbBorder.transform.localScale = new Vector3(tw + 2 * b, th + 2 * b, 1);
+                _thumbBorder.transform.localPosition = corner + new Vector3(-(tw + 2 * b) / 2, (th + 2 * b) / 2, 0);
+            }
+            if (_t > 2.6f) { _t = -1; _thumbTex = null; gameObject.SetActive(false); }
         }
     }
 

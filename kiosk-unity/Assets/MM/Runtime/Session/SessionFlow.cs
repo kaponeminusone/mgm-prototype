@@ -50,6 +50,10 @@ namespace MM
         float _flipT = -1, _pickT = -1, _ghostDoneT = -1;
         int _pickIdx = -1;
         Vector3 _lastNose;
+        /// <summary>Esqueleto (para convertir puntos del cuerpo a mundo): lo asigna KioskApp.</summary>
+        public SkeletonOverlay Skeleton { get; set; }
+        VisualElement _handRing, _photoHint;
+        float _raiseT;
         VisualElement _cloud;
         Label _cloudTitle, _cloudSub;
         VisualElement _root, _screen, _controls, _top, _side;
@@ -124,7 +128,7 @@ namespace MM
             Build();
             switch (s)
             {
-                case S.Attract: _consent = false; _retakes = 0; _lang = "es"; Experience = Exp.Party; break;
+                case S.Attract: _consent = true; _retakes = 0; _lang = "es"; Experience = Exp.Party; break;
                 case S.Live: if (Experience == Exp.Party && !_companion.Visible) _companion.Summon(); break;
                 case S.Countdown: _photo.StartCountdown(); break;
                 case S.Goodbye: _companion.Dismiss(); break;
@@ -193,7 +197,7 @@ namespace MM
             {
                 case S.Attract: Go(S.Language); break;
                 case S.Language: Go(S.Choose); break;
-                case S.Choose: Go(S.Consent); break;
+                case S.Choose: Go(S.Position); break;
                 case S.Consent: Go(S.Position); break;
                 case S.Position: Go(S.Live); break;
                 case S.Live: Go(_consent ? S.Countdown : S.Goodbye); break;
@@ -210,7 +214,7 @@ namespace MM
             {
                 case S.Choose: Go(S.Language); break;
                 case S.Consent: Go(S.Choose); break;
-                case S.Position: Go(S.Consent); break;
+                case S.Position: Go(S.Choose); break;
                 case S.Live: Go(S.Position); break;
                 default: Go(S.Attract); break;
             }
@@ -310,6 +314,7 @@ namespace MM
             if (State == S.Position) UpdatePosition(dt);
             UpdateHolds(dt);
             UpdateReviewAndSurvey(dt);
+            if (State == S.Live) UpdateHandPhoto(dt);
             if (State == S.Live && (Experience == Exp.Story || Experience == Exp.Iguana)) UpdateStoryPanel();
             UpdateAudioIcon();
             if (State == S.Live && Experience == Exp.Iguana) UpdateHatPhase(dt);
@@ -452,7 +457,19 @@ namespace MM
                             break;
                         case Exp.Outfit: Chip(T("muévete: el traje te sigue", "move: the outfit follows you")); break;
                     }
-                    Rail(_consent ? T("Foto", "Photo") : T("Terminar", "Finish"), Coral, Next, right: true, slot: 2);
+                    // foto con una seña: levantar la mano 1 s (anillo que sigue a la mano); respaldo: mantener la cámara
+                    _photoHint = new Label(T("levanta la mano para la foto", "raise your hand for a photo")) { pickingMode = PickingMode.Ignore };
+                    _photoHint.style.position = Position.Absolute; _photoHint.style.left = 0; _photoHint.style.right = 0; _photoHint.style.top = 1450;
+                    _photoHint.style.unityTextAlign = TextAnchor.MiddleCenter; _photoHint.style.fontSize = 36; _photoHint.style.color = Color.white;
+                    _photoHint.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 8, color = new Color(0, 0, 0, 0.6f) };
+                    _screen.Add(_photoHint);
+                    _handRing = new VisualElement { pickingMode = PickingMode.Ignore };
+                    _handRing.style.position = Position.Absolute; _handRing.style.width = 170; _handRing.style.height = 170;
+                    _handRing.generateVisualContent += DrawHandRing;
+                    _screen.Add(_handRing);
+                    var cam = Hold("camera", new Color(1, 1, 1, 0.5f), 140, 0.8f, () => Go(S.Countdown));
+                    cam.style.right = 40; cam.style.top = _bandBot - 140;
+                    _raiseT = 0;
                     // E2: salir manteniendo presionada la ✕ (pequeña, arriba a la derecha)
                     var exit = Hold("x", new Color(1, 1, 1, 0.5f), 116, 1f, () => Go(S.Goodbye));
                     exit.style.top = 40; exit.style.right = 40;
@@ -480,18 +497,6 @@ namespace MM
                     break;
                 case S.Deliver:
                     BuildPolaroid(back: true);
-                    // F4: el QR va pequeño junto a la tarjeta, sin paso extra
-                    var qr = FakeQr();
-                    qr.style.position = Position.Absolute;
-                    qr.style.right = 36; qr.style.top = 1290;
-                    qr.style.scale = new Scale(Vector3.one * 0.55f);
-                    qr.style.transformOrigin = new TransformOrigin(Length.Percent(100), 0);
-                    _screen.Add(qr);
-                    var ql = new Label(T("descárgala", "download")) { pickingMode = PickingMode.Ignore };
-                    ql.style.position = Position.Absolute; ql.style.right = 36; ql.style.top = 1560; ql.style.width = 260;
-                    ql.style.unityTextAlign = TextAnchor.MiddleCenter; ql.style.fontSize = 32; ql.style.color = Color.white;
-                    ql.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 6, color = new Color(0, 0, 0, 0.6f) };
-                    _screen.Add(ql);
                     var done = Rail(T("Listo", "Done"), Coral, Next, right: false, slot: 2);
                     done.style.top = 1500; done.style.left = 60;
                     break;
@@ -602,6 +607,50 @@ namespace MM
             }
         }
 
+        void DrawHandRing(MeshGenerationContext ctx)
+        {
+            if (_raiseT <= 0) return;
+            float s = _handRing.contentRect.width;
+            var p = ctx.painter2D;
+            p.lineWidth = 12; p.lineCap = LineCap.Round;
+            p.strokeColor = new Color(1, 1, 1, 0.35f);
+            p.BeginPath(); p.Arc(new Vector2(s / 2, s / 2), s * 0.42f, Angle.Degrees(0), Angle.Degrees(360)); p.Stroke();
+            p.strokeColor = Color.white;
+            p.BeginPath(); p.Arc(new Vector2(s / 2, s / 2), s * 0.42f, Angle.Degrees(-90), Angle.Degrees(-90 + 360 * Mathf.Clamp01(_raiseT))); p.Stroke();
+        }
+
+        /// <summary>
+        /// Foto con una seña: una mano por encima de la cabeza durante 1 s. No interrumpe una historia que se está
+        /// narrando; en la de las iguanas la cuenta la inicia el "¡Posa!".
+        /// </summary>
+        void UpdateHandPhoto(float dt)
+        {
+            bool storyRunning = (Experience == Exp.Story || Experience == Exp.Iguana) && _story.Playing;
+            bool allowed = !storyRunning && !(Experience == Exp.Iguana && _hatPhaseT >= 0 && _hatPhaseT < 1000f);
+            if (_photoHint != null) _photoHint.style.display = allowed ? DisplayStyle.Flex : DisplayStyle.None;
+            var r = _vis.Latest;
+            int hand = -1;
+            if (allowed && _vis.Connected && r != null && r.HasPose && Skeleton != null)
+            {
+                float shoulder = Mathf.Abs(r.P(11).x - r.P(12).x);
+                foreach (int w in new[] { 15, 16 })
+                    if (r.Vis(w) > 0.5f && r.P(w).y < r.P(0).y - shoulder * 0.25f) { hand = w; break; }
+            }
+            _raiseT = hand >= 0 ? _raiseT + dt : Mathf.Max(0, _raiseT - dt * 2f);
+            if (_handRing != null && _handRing.panel != null)
+            {
+                if (hand >= 0 && Camera.main != null)
+                {
+                    var wp = Skeleton.ToWorld(r.P(hand));
+                    var sp = Camera.main.WorldToScreenPoint(wp);
+                    var pp = RuntimePanelUtils.ScreenToPanel(_handRing.panel, new Vector2(sp.x, Screen.height - sp.y));
+                    _handRing.style.left = pp.x - 85; _handRing.style.top = pp.y - 85;
+                }
+                _handRing.MarkDirtyRepaint();
+            }
+            if (_raiseT >= 1f) { _raiseT = 0; Go(S.Countdown); }
+        }
+
         /// <summary>E3/H3: en el sitio (distancia correcta) y quieto → la silueta se colorea; completa → empieza.</summary>
         void UpdatePosition(float dt)
         {
@@ -646,31 +695,46 @@ namespace MM
             }
             else
             {
-                // tarjeta tipo Instagram con el toque de cartón
+                // tarjeta tipo Instagram con el toque de cartón: todo cabe dentro (ancho útil 640) y el QR real va en el marco
+                _pola.style.paddingTop = 64;
                 var head = new VisualElement { pickingMode = PickingMode.Ignore };
-                head.style.flexDirection = FlexDirection.Row; head.style.alignItems = Align.Center; head.style.marginBottom = 18;
+                head.style.flexDirection = FlexDirection.Row; head.style.alignItems = Align.Center; head.style.height = 76; head.style.marginBottom = 14;
                 var av = new VisualElement { pickingMode = PickingMode.Ignore };
-                av.style.width = 78; av.style.height = 78; av.style.backgroundColor = Coral; Round(av, 39);
+                av.style.width = 64; av.style.height = 64; av.style.backgroundColor = Coral; Round(av, 32);
                 av.style.borderTopWidth = av.style.borderBottomWidth = av.style.borderLeftWidth = av.style.borderRightWidth = 4;
                 av.style.borderTopColor = av.style.borderBottomColor = av.style.borderLeftColor = av.style.borderRightColor = Color.white;
                 head.Add(av);
-                var names = new VisualElement { pickingMode = PickingMode.Ignore }; names.style.marginLeft = 18;
-                var n1 = new Label("espejomagico") { pickingMode = PickingMode.Ignore }; n1.style.fontSize = 36; n1.style.unityFontDefinition = SemiBold; n1.style.color = Ink2;
-                var n2 = new Label("Cartagena de Indias") { pickingMode = PickingMode.Ignore }; n2.style.fontSize = 28; n2.style.color = new Color(Ink2.r, Ink2.g, Ink2.b, 0.7f);
+                var names = new VisualElement { pickingMode = PickingMode.Ignore }; names.style.marginLeft = 16; names.style.width = 540;
+                var n1 = new Label("espejomagico") { pickingMode = PickingMode.Ignore }; n1.style.fontSize = 32; n1.style.unityFontDefinition = SemiBold; n1.style.color = Ink2;
+                var n2 = new Label("Cartagena de Indias") { pickingMode = PickingMode.Ignore }; n2.style.fontSize = 24; n2.style.color = new Color(Ink2.r, Ink2.g, Ink2.b, 0.7f);
                 names.Add(n1); names.Add(n2); head.Add(names);
                 _pola.Add(head);
                 var img = new Image { image = _photoTex, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
-                img.style.height = 700; Round(img, 10);
+                img.style.width = 640; img.style.height = 640; Round(img, 10);
                 _pola.Add(img);
+                var foot = new VisualElement { pickingMode = PickingMode.Ignore };
+                foot.style.flexDirection = FlexDirection.Row; foot.style.marginTop = 16; foot.style.width = 640; foot.style.height = 190;
+                var left = new VisualElement { pickingMode = PickingMode.Ignore }; left.style.width = 440;
                 var acts = new VisualElement { pickingMode = PickingMode.Ignore };
-                acts.style.flexDirection = FlexDirection.Row; acts.style.marginTop = 18;
-                acts.Add(new IconElement("heart", 70, Coral));
-                var c2 = new IconElement("comment", 70, Ink2); c2.style.marginLeft = 22; acts.Add(c2);
-                var c3 = new IconElement("share", 70, Ink2); c3.style.marginLeft = 22; acts.Add(c3);
-                _pola.Add(acts);
+                acts.style.flexDirection = FlexDirection.Row;
+                acts.Add(new IconElement("heart", 58, Coral));
+                var c2 = new IconElement("comment", 58, Ink2); c2.style.marginLeft = 18; acts.Add(c2);
+                var c3 = new IconElement("share", 58, Ink2); c3.style.marginLeft = 18; acts.Add(c3);
+                left.Add(acts);
                 var tag = new Label("#EspejoMágico  #Cartagena") { pickingMode = PickingMode.Ignore };
-                tag.style.fontSize = 32; tag.style.color = Ink2; tag.style.marginTop = 8;
-                _pola.Add(tag);
+                tag.style.fontSize = 28; tag.style.color = Ink2; tag.style.marginTop = 12; tag.style.whiteSpace = WhiteSpace.Normal; tag.style.width = 430;
+                left.Add(tag);
+                var note = new Label(T("escanea para descargarla\nse borra en 24 horas", "scan to download\ndeleted in 24 hours")) { pickingMode = PickingMode.Ignore };
+                note.style.fontSize = 22; note.style.color = new Color(Ink2.r, Ink2.g, Ink2.b, 0.65f); note.style.marginTop = 8;
+                note.style.whiteSpace = WhiteSpace.Normal; note.style.width = 430;
+                left.Add(note);
+                foot.Add(left);
+                string url = PhotoServer.Instance != null && PhotoBooth.LastPhoto != null ? PhotoServer.Instance.UrlFor(PhotoBooth.LastPhoto) : "https://espejomagico.local";
+                var qr = new QrElement(url, 190);
+                qr.style.marginLeft = 10;
+                foot.Add(qr);
+                _pola.Add(foot);
+                Debug.Log($"[MM] QR de descarga: {url}");
                 _pola.style.scale = new Scale(new Vector3(0, 1, 1));
             }
             var clip = new VisualElement { pickingMode = PickingMode.Ignore };

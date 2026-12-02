@@ -44,6 +44,10 @@ namespace MM
                     p.ClosePath(); p.Fill(); break;
                 case "comment":
                     p.MoveTo(P(.18f, .28f)); p.LineTo(P(.82f, .28f)); p.LineTo(P(.82f, .66f)); p.LineTo(P(.44f, .66f)); p.LineTo(P(.26f, .8f)); p.LineTo(P(.28f, .66f)); p.LineTo(P(.18f, .66f)); p.ClosePath(); p.Stroke(); break;
+                case "camera":
+                    p.MoveTo(P(.14f, .34f)); p.LineTo(P(.34f, .34f)); p.LineTo(P(.4f, .24f)); p.LineTo(P(.6f, .24f)); p.LineTo(P(.66f, .34f));
+                    p.LineTo(P(.86f, .34f)); p.LineTo(P(.86f, .78f)); p.LineTo(P(.14f, .78f)); p.ClosePath(); p.Stroke();
+                    p.BeginPath(); p.Arc(P(.5f, .56f), s * .13f, Angle.Degrees(0), Angle.Degrees(360)); p.Stroke(); break;
                 case "share":
                     p.MoveTo(P(.16f, .5f)); p.LineTo(P(.84f, .2f)); p.LineTo(P(.6f, .84f)); p.LineTo(P(.48f, .56f)); p.ClosePath(); p.Stroke(); break;
             }
@@ -100,6 +104,38 @@ namespace MM
             float sc = Done ? 1 + 0.08f * _pop : pressed ? 0.93f : 1f;
             style.scale = new Scale(Vector3.one * sc);
             MarkDirtyRepaint();
+        }
+    }
+
+    /// <summary>Código QR real (QrEncoder) dibujado con Painter2D sobre fondo blanco con zona de silencio.</summary>
+    public class QrElement : VisualElement
+    {
+        readonly bool[,] _m;
+        public QrElement(string text, float size)
+        {
+            _m = QrEncoder.Encode(text);
+            pickingMode = PickingMode.Ignore;
+            style.width = size; style.height = size;
+            style.backgroundColor = Color.white;
+            style.borderTopLeftRadius = style.borderTopRightRadius = style.borderBottomLeftRadius = style.borderBottomRightRadius = size * 0.04f;
+            generateVisualContent += Draw;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            int n = _m.GetLength(0);
+            float cell = contentRect.width / (n + 6), off = cell * 3;
+            var p = ctx.painter2D;
+            p.fillColor = new Color(0.17f, 0.2f, 0.26f);
+            p.BeginPath();
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    if (!_m[y, x]) continue;
+                    float x0 = off + x * cell, y0 = off + y * cell;
+                    p.MoveTo(new Vector2(x0, y0)); p.LineTo(new Vector2(x0 + cell + .3f, y0)); p.LineTo(new Vector2(x0 + cell + .3f, y0 + cell + .3f)); p.LineTo(new Vector2(x0, y0 + cell + .3f)); p.ClosePath();
+                }
+            p.Fill();
         }
     }
 

@@ -413,6 +413,12 @@ def main():
         made[f"scene_person_{k}"] = person(c, hat, seed=k)
     for k in range(2):
         made[f"scene_orchid_{k}"] = orchid(k)
+    # filas de teatro para el escenario 3D de las historias: olas de mar y pasto (franjas anchas con cresta)
+    for k, (c, amp, n) in enumerate([("#BFE6EA", 9, 3), ("#9FD6DE", 10, 2.5), ("#7FC3D3", 8, 3.5), ("#A8DADC", 11, 2)]):
+        made[f"scene_waverow_{k}"] = ground_band(c, 70, amp, n, 400 + k, w_g=420)
+    for k, (c, amp, n) in enumerate([("#B5E3CB", 9, 3), ("#9ED8B4", 10, 2.5), ("#CDEFD9", 8, 3.5)]):
+        made[f"scene_grassrow_{k}"] = ground_band(c, 70, amp, n, 420 + k, w_g=420)
+    made["scene_sandrow"] = ground_band("#F7E6C4", 60, 6, 2, 430, w_g=420)
     made["scene_ground_back"] = ground_band("#B5E3CB", 120, 10, 2, 31, w_g=310)
     made["scene_ground_front"] = ground_band("#9ED8B4", 60, 8, 3, 32, w_g=310)
     F = [("daisy", "#F6B5C6", 54, 110), ("daisy", "#FCE7A2", 40, 74), ("orchid", "#EAB8E6", 46, 128), ("daisy", "#F5A99F", 40, 86),

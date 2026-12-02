@@ -38,6 +38,9 @@ namespace MM
             StartSource();
         }
 
+        /// <summary>Oculta la imagen de la cámara (pantalla negra) sin dejar de alimentar a la visión.</summary>
+        public void SetFeedVisible(bool v) { if (_quad != null) _quad.GetComponent<MeshRenderer>().enabled = v; }
+
         public void Restart()
         {
             if (_wct != null) { _wct.Stop(); Destroy(_wct); _wct = null; }

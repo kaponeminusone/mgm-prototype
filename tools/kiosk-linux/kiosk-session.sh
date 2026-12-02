@@ -28,6 +28,13 @@ done
 # sin cursor (se ve solo al mover un ratón)
 unclutter --timeout 1 --jitter 5 &
 
+# sin gestor de ventanas nadie le da el foco del teclado al kiosco: un vigilante se lo da (y tras cada reinicio)
+( while [ ! -f "$MGM/STOP" ]; do
+    w=$(xdotool search --class MagicMirror 2>/dev/null | tail -1)
+    [ -n "$w" ] && [ "$(xdotool getwindowfocus 2>/dev/null)" != "$w" ] && xdotool windowfocus "$w" 2>/dev/null
+    sleep 2
+  done ) &
+
 # el kiosco en bucle: si se cierra o se cae, vuelve a abrir
 while [ ! -f "$MGM/STOP" ]; do
     [ -f "$MGM/kiosk.env" ] && . "$MGM/kiosk.env"   # releer: ARGS cambia sin reiniciar la sesión

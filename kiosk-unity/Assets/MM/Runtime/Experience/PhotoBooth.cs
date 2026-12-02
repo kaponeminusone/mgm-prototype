@@ -49,6 +49,7 @@ namespace MM
             float w0 = Time.realtimeSinceStartup;
             while (!File.Exists(LastPhoto) && Time.realtimeSinceStartup - w0 < 3f) yield return null;
             yield return new WaitForSecondsRealtime(1.2f);
+            while (Shutter != null && Shutter.Busy) yield return null;   // que se vea completa la apertura y la miniatura
             OnPhoto?.Invoke(LastPhoto);
             _companion.Posing = false;
             Running = false;

@@ -33,7 +33,7 @@ namespace MM
         SessionFlow _session;
         readonly List<(float t, string path)> _shots = new List<(float, string)>();
         readonly List<(float t, string action)> _actions = new List<(float, string)>();
-        bool _quitAfterShot, _noFrame;
+        bool _quitAfterShot, _noFrame, _hideFeed;
         float _statsEvery;
         bool _inputDebug;
 
@@ -73,7 +73,7 @@ namespace MM
             var hat = new GameObject("Vueltiao").AddComponent<VueltiaoHat>();
             hat.Init(Config, Vision, sk, _frame);
             var story = new GameObject("Story").AddComponent<StoryDirector>();
-            story.Init(_frame, _companion, hat, Vision);
+            story.Init(_frame, _companion, hat, Vision, sk);
             var garment = new GameObject("Garment").AddComponent<Garment>();
             garment.Init(Vision, sk, _frame);
             var portal = new GameObject("PaperPortal").AddComponent<PaperPortal>();
@@ -86,9 +86,12 @@ namespace MM
                 new GameObject("Scene-Garden").AddComponent<GardenScene>(), new GameObject("Scene-Balcony").AddComponent<BalconyScene>(),
             };
             foreach (var sc in scenes) sc.Init(Config, Feed, Vision, sk, _frame);
+            gameObject.AddComponent<PhotoServer>();
             _session = new GameObject("Session").AddComponent<SessionFlow>();
             _session.Init(Config, Vision, _companion, _photo, _frame, story, garment, portal, book, hat, scenes);
             if (_noFrame) _session.SetFrameAllowed(false);
+            if (_hideFeed) Feed.SetFeedVisible(false);
+            _session.Skeleton = sk;
             gameObject.AddComponent<DebugHud>().Init(Config, Feed, Vision, sender);
             if (_statsEvery > 0) gameObject.AddComponent<PerfLog>().Init(_statsEvery, Vision, _session);
             if (_inputDebug) { gameObject.AddComponent<InputProbe>(); SessionFlow.InputDebug = true; }
@@ -134,6 +137,7 @@ namespace MM
                     case "-mmNoHud": Config.showHud = false; break;
                     case "-mmNoSkeleton": Config.showSkeleton = false; break;
                     case "-mmNoFrame": _noFrame = true; break;
+                    case "-mmHideFeed": _hideFeed = true; break;
                     case "-mmShot": shot = Next(); break;
                     case "-mmShotDelay": float.TryParse(Next(), NumberStyles.Float, CultureInfo.InvariantCulture, out shotDelay); break;
                     case "-mmShots": ParseList(Next(), _shots); break;
