@@ -38,14 +38,20 @@ ul.ck li.w::before{border-color:var(--pend);background:linear-gradient(90deg,var
 code{font-family:Consolas,ui-monospace,monospace;font-size:.9em}
 .live{font-size:12px;color:var(--mut)}
 .live b{color:var(--ok)}
+#pause{display:none;margin:18px 0 0;padding:14px 16px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600}
+#pause.on{display:block;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.75}}
+#snd{font:12px inherit;margin-top:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div><h1>Journal · Magic Mirror</h1><div class="sub" id="upd">cargando…</div></div>
-  <div><div class="sub" id="pct"></div><div class="bar"><i id="barfill" style="width:0"></i></div><div class="live" id="live"></div></div>
+  <div><div class="sub" id="pct"></div><div class="bar"><i id="barfill" style="width:0"></i></div><div class="live" id="live"></div>
+  <button id="snd" type="button">🔔 Activar sonido de aviso</button></div>
 </header>
+<div id="pause"></div>
 <h2>Objetivos por punto de control</h2>
 <div class="grid" id="ms"></div>
 <h2>Bitácora</h2>
@@ -54,9 +60,33 @@ code{font-family:Consolas,ui-monospace,monospace;font-size:.9em}
 <div class="card"><ul class="chg" id="chg"></ul></div>
 </div>
 <script>
-let lastStamp = null;
+let lastStamp = null, lastPause = localStorage.getItem('mm-pause') || '', actx = null, blink = null;
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+const sndBtn = document.getElementById('snd');
+sndBtn.onclick = () => { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); chime(); sndBtn.textContent = '🔔 Sonido activado'; };
+function chime(){
+  if (!actx) return;
+  const t = actx.currentTime;
+  [[659,0],[880,.18],[1175,.36]].forEach(([f,d]) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(0, t+d); g.gain.linearRampToValueAtTime(.35, t+d+.02); g.gain.exponentialRampToValueAtTime(.001, t+d+.6);
+    o.start(t+d); o.stop(t+d+.65);
+  });
+}
+function showPause(p){
+  const el = document.getElementById('pause');
+  if (p && p.active){
+    el.innerHTML = '⏸ Te necesito: ' + p.msg; el.classList.add('on');
+    if (p.id !== lastPause){
+      lastPause = p.id; localStorage.setItem('mm-pause', p.id); chime(); setTimeout(chime, 1500);
+      clearInterval(blink); let on = false;
+      blink = setInterval(() => { document.title = (on = !on) ? '⏸ Te necesito · Journal' : 'Journal · Magic Mirror'; }, 900);
+    }
+  } else { el.classList.remove('on'); clearInterval(blink); document.title = 'Journal · Magic Mirror'; }
+}
 window.__journal = function(j){
+  showPause(j.pause);
   if (j.updated === lastStamp) return;
   lastStamp = j.updated;
   document.getElementById('upd').textContent = 'Actualizado: ' + j.updated;

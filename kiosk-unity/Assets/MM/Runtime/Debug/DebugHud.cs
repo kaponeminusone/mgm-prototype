@@ -42,7 +42,7 @@ namespace MM
             if (Pressed("escape")) Application.Quit();
         }
 
-        static bool Pressed(string key)
+        public static bool Pressed(string key)
         {
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
@@ -57,6 +57,11 @@ namespace MM
                 case "m": return kb.mKey.wasPressedThisFrame;
                 case "r": return kb.rKey.wasPressedThisFrame;
                 case "escape": return kb.escapeKey.wasPressedThisFrame;
+                case "c": return kb.cKey.wasPressedThisFrame;
+                case "a": return kb.aKey.wasPressedThisFrame;
+                case "t": return kb.tKey.wasPressedThisFrame;
+                case "f": return kb.fKey.wasPressedThisFrame;
+                case "space": return kb.spaceKey.wasPressedThisFrame;
             }
             return false;
 #else
@@ -91,6 +96,7 @@ namespace MM
                 pres,
                 $"perfil {_cfg.Profile.name} · GPU {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType})",
                 "<color=#9AA5AD>F1 HUD · F3 franja · P perfil · K esqueleto · H manos · M espejo · R rotar</color>",
+                "<color=#9AA5AD>C compañero · A acariciar · T/Espacio foto · F marco</color>",
             };
             float h = 20 + lines.Length * 38;
             GUI.color = new Color(0, 0, 0, 0.6f);

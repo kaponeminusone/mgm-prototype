@@ -1,17 +1,17 @@
 window.__journal({
-  updated: "2026-12-02 · build Linux lista para el HP",
+  updated: "2026-12-02 · C4: marco animado + iguana 3D",
   milestones: [
     { id: "C1", title: "Entorno Unity y cámara", items: [
       { t: "Repositorio git + LFS", s: "d" },
       { t: "Journal en docs/journal", s: "d" },
       { t: "Proyecto Unity 6.3 creado (URP 17.3, Input System 1.20)", s: "d" },
       { t: "MCP for Unity 10.3 instalado en el proyecto", s: "d" },
-      { t: "Conectar MCP a Claude Code (requiere abrir el editor una vez)", s: "w" },
+      { t: "MCP conectado (uso el editor abierto por HTTP)", s: "d" },
       { t: "Escena vertical 1080×1920 con cámara espejada", s: "d" },
       { t: "Perfil de pantalla 75″ + franja de alcance (F3)", s: "d" },
       { t: "Build Windows", s: "d" },
       { t: "Build Linux (para el HP) · 90 MB", s: "d" },
-      { t: "Probar con la webcam real", s: "" }
+      { t: "Probar con la webcam real (1280×720, 15 res/s)", s: "d" }
     ]},
     { id: "C2", title: "Visión conectada (base N3)", items: [
       { t: "vision-node: recibe JPEG por UDP y devuelve pose", s: "d" },
@@ -29,10 +29,10 @@ window.__journal({
       { t: "Escalador gráfico v0 (perillas + presets)", s: "" }
     ]},
     { id: "C4", title: "Diferenciadores I", items: [
-      { t: "Marco animado de Cartagena", s: "" },
-      { t: "Compañero 3D low-poly entra caminando y se para junto a ti", s: "" },
-      { t: "Caricia: mano sobre su cabeza → animación distinta", s: "" },
-      { t: "Se prepara y posa para la foto", s: "" }
+      { t: "Marco animado de Cartagena (arte propio en SVG)", s: "d" },
+      { t: "Iguana 3D low-poly entra caminando y se para junto a ti", s: "d" },
+      { t: "Caricia: mano sobre su cabeza → corazones y saltitos", s: "d" },
+      { t: "Se para y saluda durante la foto", s: "d" }
     ]},
     { id: "C5", title: "Diferenciadores II", items: [
       { t: "Vestimenta 2D anclada y deformada con los puntos del cuerpo", s: "" },
@@ -46,6 +46,11 @@ window.__journal({
     ]}
   ],
   entries: [
+    { date: "2026-12-02", title: "Marco animado de Cartagena + iguana 3D interactiva", tags: ["C4", "arte"],
+      body: "<p>Todo el arte es propio: 13 ilustraciones planas escritas como SVG (sombrero vueltiao, arepa de huevo, tambor alegre, gaita, maracas, buganvilla, ponchera de palenquera, banderines, palma, mariposa amarilla, corazón…) y exportadas a PNG con <code>art/render_art.py</code>. El marco entra con rebote, flota y se mece, tiene mariposas y lanza confeti cuando levantas la mano.</p><p>La iguana (como las del Parque del Centenario) está hecha y animada 100 % por código con mallas low-poly: camina con patas alternadas, mueve la cola, parpadea, cabecea como las iguanas reales, mira a la persona, responde a la caricia con corazones y se para a saludar en la foto. Usa el piso y la escala de la persona (tobillos y hombros). Secuencia: entra → junto a ti → caricia → cuenta → pose.</p>",
+      shots: ["shots/c4-secuencia.png", "shots/c4-e-pose.png"] },
+    { date: "2026-12-02", title: "Prueba con la webcam real", tags: ["C1"],
+      body: "<p>La HP Wide Vision HD funciona a 1280×720 en vivo, ~15 resultados/s, modelo ~13 ms. No había nadie frente a la cámara, por eso no hay presencia en la captura.</p>", shots: ["shots/c1-webcam.png"] },
     { date: "2026-12-02", title: "Kiosco y nodo de visión hablando por la red", tags: ["C1", "C2"],
       body: "<p>El kiosco Unity toma la imagen, la reduce a 320×568 en la GPU, la comprime a JPEG en otro hilo (~4 ms) y la envía por UDP. El nodo responde con 33 puntos de pose, distancia y zona. El kiosco encontró el nodo solo por difusión y recibió los eventos <code>presence.enter</code> y <code>zone.pose</code>.</p><p>Medido en el Pavilion: 30 fps del kiosco, ~15 resultados/s, modelo ~28 ms, 1,2 KB por resultado. La latencia de captura a resultado es ~120 ms, sobre todo por la lectura asíncrona de la GPU (2–3 cuadros); queda como tarea para bajarla.</p><p>Captura: imagen de prueba usada como cámara, con la franja de alcance del TV de 75″ (F3) y el esqueleto encima.</p>",
       shots: ["shots/c1-kiosco-pose.png", "shots/c1-cuadro-enviado.jpg"] },

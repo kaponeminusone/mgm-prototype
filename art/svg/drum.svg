@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="360" viewBox="0 0 260 360">
+<ellipse cx="130" cy="335" rx="100" ry="18" fill="#1D1D1F" opacity=".25"/>
+<path d="M30,90 L45,310 Q130,340 215,310 L230,90 Z" fill="#8A5A2B"/>
+<path d="M30,90 L45,310 Q80,322 110,326 L100,98 Z" fill="#6B4220" opacity=".5"/>
+<polyline points="40,110 70,290 100,110 130,290 160,110 190,290 220,110" stroke="#F2665E" stroke-width="9" fill="none" stroke-linejoin="round"/>
+<path d="M30,110 Q130,140 230,110" stroke="#1D1D1F" stroke-width="10" fill="none"/>
+<path d="M44,290 Q130,318 216,290" stroke="#1D1D1F" stroke-width="10" fill="none"/>
+<ellipse cx="130" cy="90" rx="100" ry="30" fill="#FFF4DC"/>
+<ellipse cx="130" cy="90" rx="100" ry="30" stroke="#1D1D1F" stroke-width="8" fill="none"/>
+<ellipse cx="110" cy="84" rx="40" ry="10" fill="#FFFFFF" opacity=".5"/>
+</svg>

@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 
@@ -7,13 +9,15 @@ namespace MM
 {
     /// <summary>
     /// Arranque del kiosco. Crea los subsistemas y procesa argumentos de línea de comandos:
-    ///   -mmImage &lt;ruta&gt;   usar una imagen fija como cámara
-    ///   -mmNode &lt;ip&gt;      IP fija del nodo de visión
-    ///   -mmProfile &lt;n&gt;    perfil de pantalla
-    ///   -mmReach           mostrar franja de alcance
-    ///   -mmShot &lt;ruta&gt;    captura de pantalla tras -mmShotDelay s (por defecto 8)
-    ///   -mmDump &lt;ruta&gt;    guardar el primer JPEG enviado al nodo
-    ///   -mmQuit            salir después de la captura
+    ///   -mmImage &lt;ruta&gt;      usar una imagen fija como cámara
+    ///   -mmNode &lt;ip&gt;         IP fija del nodo de visión
+    ///   -mmProfile &lt;n&gt;       perfil de pantalla
+    ///   -mmReach / -mmNoHud / -mmNoSkeleton / -mmNoFrame
+    ///   -mmShot &lt;ruta&gt; [-mmShotDelay s]   una captura
+    ///   -mmShots "t:ruta;t:ruta"           varias capturas
+    ///   -mmAt "t:accion;..."               acciones programadas: summon, pet, photo, dismiss
+    ///   -mmDump &lt;ruta&gt;       guardar el primer JPEG enviado al nodo
+    ///   -mmQuit               salir después de la última captura
     /// </summary>
     public class KioskApp : MonoBehaviour
     {
@@ -21,9 +25,12 @@ namespace MM
         public static VisionClient Vision { get; private set; }
         public static CameraFeed Feed { get; private set; }
 
-        string _shotPath;
-        float _shotDelay = 8f;
-        bool _quitAfterShot;
+        CartagenaFrame _frame;
+        Companion _companion;
+        PhotoBooth _photo;
+        readonly List<(float t, string path)> _shots = new List<(float, string)>();
+        readonly List<(float t, string action)> _actions = new List<(float, string)>();
+        bool _quitAfterShot, _noFrame;
 
         void Awake()
         {
@@ -49,15 +56,45 @@ namespace MM
             Feed.Init(Config, cam);
             var sender = gameObject.AddComponent<FrameSender>();
             sender.Init(Config, Feed, Vision);
-            new GameObject("Skeleton").AddComponent<SkeletonOverlay>().Init(Config, Feed, Vision);
+            var sk = new GameObject("Skeleton").AddComponent<SkeletonOverlay>();
+            sk.Init(Config, Feed, Vision);
+            _frame = new GameObject("CartagenaFrame").AddComponent<CartagenaFrame>();
+            _frame.Init(Config, Vision, sk);
+            if (_noFrame) _frame.SetVisible(false);
+            _companion = new GameObject("Companion").AddComponent<Companion>();
+            _companion.Init(Config, Vision, sk, _frame, Feed);
+            _photo = gameObject.AddComponent<PhotoBooth>();
+            _photo.Init(_companion);
             gameObject.AddComponent<DebugHud>().Init(Config, Feed, Vision, sender);
             Vision.OnEvent += e => Debug.Log($"[MM] evento: {e}");
             Debug.Log($"[MM] kiosco listo · {SystemInfo.graphicsDeviceName} · {SystemInfo.graphicsDeviceType} · {Screen.width}×{Screen.height}");
         }
 
+        void Update()
+        {
+            if (DebugHud.Pressed("c")) _companion.Toggle();
+            if (DebugHud.Pressed("a")) _companion.Pet();
+            if (DebugHud.Pressed("t") || DebugHud.Pressed("space")) _photo.StartCountdown();
+            if (DebugHud.Pressed("f")) _frame.SetVisible(!_frame.Visible);
+        }
+
+        void Do(string action)
+        {
+            Debug.Log($"[MM] acción programada: {action}");
+            switch (action)
+            {
+                case "summon": _companion.Summon(); break;
+                case "dismiss": _companion.Dismiss(); break;
+                case "pet": _companion.Pet(); break;
+                case "photo": _photo.StartCountdown(); break;
+            }
+        }
+
         void ParseArgs()
         {
             var a = Environment.GetCommandLineArgs();
+            float shotDelay = 8f;
+            string shot = null;
             for (int i = 0; i < a.Length; i++)
             {
                 string Next() => i + 1 < a.Length ? a[++i] : "";
@@ -67,24 +104,53 @@ namespace MM
                     case "-mmNode": Config.nodeHost = Next(); break;
                     case "-mmProfile": int.TryParse(Next(), out Config.activeProfile); break;
                     case "-mmReach": Config.showReachBand = true; break;
-                    case "-mmShot": _shotPath = Next(); break;
-                    case "-mmShotDelay": float.TryParse(Next(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _shotDelay); break;
+                    case "-mmNoHud": Config.showHud = false; break;
+                    case "-mmNoSkeleton": Config.showSkeleton = false; break;
+                    case "-mmNoFrame": _noFrame = true; break;
+                    case "-mmShot": shot = Next(); break;
+                    case "-mmShotDelay": float.TryParse(Next(), NumberStyles.Float, CultureInfo.InvariantCulture, out shotDelay); break;
+                    case "-mmShots": ParseList(Next(), _shots); break;
+                    case "-mmAt": ParseList(Next(), _actions); break;
                     case "-mmDump": FrameSender.DumpPath = Next(); break;
                     case "-mmQuit": _quitAfterShot = true; break;
                 }
             }
+            if (shot != null) _shots.Add((shotDelay, shot));
+        }
+
+        static void ParseList(string s, List<(float, string)> list)
+        {
+            foreach (var item in s.Split(';'))
+            {
+                int k = item.IndexOf(':');
+                if (k <= 0) continue;
+                if (float.TryParse(item.Substring(0, k), NumberStyles.Float, CultureInfo.InvariantCulture, out var t))
+                    list.Add((t, item.Substring(k + 1)));
+            }
+            list.Sort((x, y) => x.Item1.CompareTo(y.Item1));
         }
 
         IEnumerator Start()
         {
-            if (string.IsNullOrEmpty(_shotPath)) yield break;
-            yield return new WaitForSecondsRealtime(_shotDelay);
-            ScreenCapture.CaptureScreenshot(_shotPath);
-            Debug.Log($"[MM] captura: {_shotPath}");
-            float t = Time.realtimeSinceStartup;
-            while (!File.Exists(_shotPath) && Time.realtimeSinceStartup - t < 5f) yield return null;
+            foreach (var (t, act) in _actions) StartCoroutine(At(t, () => Do(act)));
+            if (_shots.Count == 0) yield break;
+            float start = Time.realtimeSinceStartup;
+            foreach (var (t, path) in _shots)
+            {
+                while (Time.realtimeSinceStartup - start < t) yield return null;
+                ScreenCapture.CaptureScreenshot(path);
+                Debug.Log($"[MM] captura: {path}");
+                float w = Time.realtimeSinceStartup;
+                while (!File.Exists(path) && Time.realtimeSinceStartup - w < 5f) yield return null;
+            }
             yield return new WaitForSecondsRealtime(0.5f);
             if (_quitAfterShot) Application.Quit();
+        }
+
+        static IEnumerator At(float t, Action a)
+        {
+            yield return new WaitForSecondsRealtime(t);
+            a();
         }
     }
 }

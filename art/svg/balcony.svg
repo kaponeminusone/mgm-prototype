@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="520" viewBox="0 0 420 520">
+<rect x="0" y="0" width="420" height="60" fill="#6B4220"/>
+<rect x="0" y="60" width="420" height="18" fill="#8A5A2B"/>
+<path d="M0,78 L420,78 L420,96 Q210,120 0,96 Z" fill="#6B4220" opacity=".6"/>
+<rect x="10" y="280" width="410" height="26" rx="6" fill="#6B4220"/>
+<rect x="30" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="38" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="64" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="72" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="98" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="106" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="132" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="140" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="166" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="174" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="200" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="208" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="234" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="242" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="268" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="276" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="302" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="310" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="336" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="344" cy="370" rx="11" ry="16" fill="#6B4220"/><rect x="370" y="300" width="16" height="140" rx="7" fill="#8A5A2B"/><ellipse cx="378" cy="370" rx="11" ry="16" fill="#6B4220"/>
+<rect x="10" y="436" width="410" height="30" rx="6" fill="#6B4220"/>
+<path d="M30,466 L60,520 L360,520 L400,466 Z" fill="#8A5A2B" opacity=".9"/>
+<rect x="60" y="230" width="70" height="56" rx="8" fill="#C4552E"/>
+<rect x="250" y="230" width="70" height="56" rx="8" fill="#C4552E"/>
+</svg>
