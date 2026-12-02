@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal · Magic Mirror</title>
+<style>
+:root{--bg:#F6F7F8;--card:#fff;--ink:#17212A;--mut:#66737D;--line:#DCE2E6;--acc:#B3306A;--ok:#0E7C66;--pend:#B97A12}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1419;--card:#161D23;--ink:#E3E9ED;--mut:#93A1AB;--line:#28333B;--acc:#E8689F;--ok:#4CC2A4;--pend:#E2A845}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:18px}
+h1{font-size:26px;margin:0}
+.sub{color:var(--mut);font-size:13px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px;width:260px}
+.bar i{display:block;height:100%;background:var(--ok)}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:34px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.card h3 small{color:var(--mut);font-weight:500}
+ul.ck{list-style:none;margin:0;padding:0}
+ul.ck li{padding:3px 0 3px 24px;position:relative;font-size:14px}
+ul.ck li::before{content:"";position:absolute;left:0;top:7px;width:13px;height:13px;border:1.5px solid var(--mut);border-radius:3px}
+ul.ck li.d{color:var(--mut)}
+ul.ck li.d::before{background:var(--ok);border-color:var(--ok)}
+ul.ck li.w::before{border-color:var(--pend);background:linear-gradient(90deg,var(--pend) 50%,transparent 50%)}
+.entry{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.entry .meta{font-size:12px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.entry h4{margin:4px 0 6px;font-size:16px}
+.entry p{margin:0 0 8px}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--ink)}
+.shots{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.shots a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000}
+.shots img{display:block;height:220px;width:auto}
+.chg li{margin:4px 0}
+code{font-family:Consolas,ui-monospace,monospace;font-size:.9em}
+.live{font-size:12px;color:var(--mut)}
+.live b{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Journal · Magic Mirror</h1><div class="sub" id="upd">cargando…</div></div>
+  <div><div class="sub" id="pct"></div><div class="bar"><i id="barfill" style="width:0"></i></div><div class="live" id="live"></div></div>
+</header>
+<h2>Objetivos por punto de control</h2>
+<div class="grid" id="ms"></div>
+<h2>Bitácora</h2>
+<div id="entries"></div>
+<h2>Cambios al plan</h2>
+<div class="card"><ul class="chg" id="chg"></ul></div>
+</div>
+<script>
+let lastStamp = null;
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+window.__journal = function(j){
+  if (j.updated === lastStamp) return;
+  lastStamp = j.updated;
+  document.getElementById('upd').textContent = 'Actualizado: ' + j.updated;
+  let total=0, done=0;
+  document.getElementById('ms').innerHTML = j.milestones.map(m=>{
+    const d = m.items.filter(i=>i.s==='d').length; total+=m.items.length; done+=d;
+    return `<div class="card"><h3>${esc(m.id)} · ${esc(m.title)} <small>${d}/${m.items.length}</small></h3><ul class="ck">${
+      m.items.map(i=>`<li class="${i.s||''}">${esc(i.t)}</li>`).join('')}</ul></div>`;
+  }).join('');
+  const p = total? Math.round(done*100/total):0;
+  document.getElementById('pct').textContent = `${done} de ${total} objetivos · ${p}%`;
+  document.getElementById('barfill').style.width = p+'%';
+  document.getElementById('entries').innerHTML = j.entries.map(e=>`<div class="entry">
+    <div class="meta"><span>${esc(e.date)}</span>${(e.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <h4>${esc(e.title)}</h4>${e.body}
+    ${e.shots&&e.shots.length?`<div class="shots">${e.shots.map(s=>`<a href="${s}" target="_blank"><img src="${s}" alt=""></a>`).join('')}</div>`:''}
+  </div>`).join('');
+  document.getElementById('chg').innerHTML = j.changes.map(c=>`<li><b>${esc(c.date)}</b> · ${c.text}</li>`).join('');
+};
+function poll(){
+  const s = document.createElement('script');
+  s.src = 'journal.js?t=' + Date.now();
+  s.onload = s.onerror = () => s.remove();
+  document.body.appendChild(s);
+  document.getElementById('live').innerHTML = 'se actualiza solo · <b>●</b> ' + new Date().toLocaleTimeString();
+}
+poll(); setInterval(poll, 10000);
+</script>
+</body>
+</html>

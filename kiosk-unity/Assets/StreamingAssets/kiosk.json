@@ -1,0 +1,43 @@
+{
+    "cameraSource": "webcam",
+    "cameraWidth": 1280,
+    "cameraHeight": 720,
+    "cameraFps": 30,
+    "cameraRotation": 0,
+    "mirror": true,
+    "cameraZoom": 1.0,
+    "nodeHost": "auto",
+    "sendWidth": 320,
+    "sendHeight": 568,
+    "sendFps": 20,
+    "jpegQuality": 70,
+    "requestHands": true,
+    "targetFps": 30,
+    "activeProfile": 0,
+    "profiles": [
+        {
+            "name": "TV 75",
+            "diagonalIn": 75.0,
+            "bottomEdgeCm": 30.0,
+            "reachMinCm": 90.0,
+            "reachMaxCm": 140.0
+        },
+        {
+            "name": "Proto 15.6",
+            "diagonalIn": 15.600000381469727,
+            "bottomEdgeCm": 103.0,
+            "reachMinCm": 90.0,
+            "reachMaxCm": 140.0
+        },
+        {
+            "name": "TV 55",
+            "diagonalIn": 55.0,
+            "bottomEdgeCm": 50.0,
+            "reachMinCm": 90.0,
+            "reachMaxCm": 140.0
+        }
+    ],
+    "showHud": true,
+    "showReachBand": false,
+    "showSkeleton": true
+}

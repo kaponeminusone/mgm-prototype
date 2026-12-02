@@ -1,0 +1,873 @@
+<title>Plan Magic Mirror</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: índice fijo a la izquierda + columna de lectura; figuras y tablas más anchas que el texto. */
+:root{
+  --bg:#F4F6F7; --surface:#FFFFFF; --ink:#16232C; --muted:#56666F; --line:#D3DCE1;
+  --accent:#B3306A; --accent-soft:#F6DCE7; --teal:#0E6B70; --teal-soft:#D6ECEC; --ochre:#B97A12;
+  --cab-front:#2F5D73; --cab-side:#22485A; --cab-top:#4C7C92; --cab-2:#1E3B4A; --cab-3:#8A5A2B; --cab-3s:#6E4520; --cab-3t:#A7733F;
+  --screen:#0D1A22; --scr-sky:#F1C46D; --scr-wall:#D79A4A; --hat:#25252C; --led:#FFF3CF; --qr:#FFFFFF;
+  --zone:#B3306A22; --zone2:#0E6B7018; --plane:#FFFFFFCC; --ui:#FFFFFFE6;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1418; --surface:#151E24; --ink:#E2E9ED; --muted:#98A8B2; --line:#2A3740;
+    --accent:#E8689F; --accent-soft:#3B1E2C; --teal:#52B9BB; --teal-soft:#123234; --ochre:#E2A845;
+    --cab-front:#3D6F87; --cab-side:#2C5568; --cab-top:#5C90A8; --cab-2:#24485A; --cab-3:#9C6A37; --cab-3s:#7E522A; --cab-3t:#B8834C;
+    --screen:#060C10; --plane:#1E2A31CC; --ui:#E9EEF1E6; --zone:#E8689F2E; --zone2:#52B9BB22;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1418; --surface:#151E24; --ink:#E2E9ED; --muted:#98A8B2; --line:#2A3740;
+  --accent:#E8689F; --accent-soft:#3B1E2C; --teal:#52B9BB; --teal-soft:#123234; --ochre:#E2A845;
+  --cab-front:#3D6F87; --cab-side:#2C5568; --cab-top:#5C90A8; --cab-2:#24485A; --cab-3:#9C6A37; --cab-3s:#7E522A; --cab-3t:#B8834C;
+  --screen:#060C10; --plane:#1E2A31CC; --ui:#E9EEF1E6; --zone:#E8689F2E; --zone2:#52B9BB22;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font:16px/1.6 var(--f-body); margin:0}
+.wrap{display:grid; grid-template-columns:230px minmax(0,1fr); gap:48px; max-width:1240px; margin:0 auto; padding-inline:24px; padding-block:40px 80px}
+nav.toc{position:sticky; top:calc(env(safe-area-inset-top,0px) + 24px); align-self:start; font-size:13.5px; max-height:calc(100vh - 48px); overflow:auto}
+nav.toc p{font:500 11px/1 var(--f-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0 0 12px}
+nav.toc ol{list-style:none; margin:0; padding:0; display:grid; gap:2px; counter-reset:t}
+nav.toc a{display:block; color:var(--ink); text-decoration:none; padding:5px 10px; border-radius:6px; border-left:2px solid transparent}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--surface); border-left-color:var(--accent); outline:none}
+main{min-width:0}
+header.hero{padding-bottom:28px; border-bottom:1px solid var(--line); margin-bottom:8px}
+.eyebrow{font:500 12px/1.4 var(--f-mono); letter-spacing:.1em; text-transform:uppercase; color:var(--accent)}
+h1{font:700 clamp(34px,5vw,54px)/1.04 var(--f-display); margin:10px 0 14px; text-wrap:balance; letter-spacing:-.01em}
+h2{font:700 30px/1.15 var(--f-display); margin:64px 0 14px; text-wrap:balance; scroll-margin-top:24px}
+h3{font:600 19px/1.3 var(--f-body); margin:34px 0 10px; text-wrap:balance}
+h4{font:600 15px/1.3 var(--f-body); margin:22px 0 6px}
+p,li{max-width:70ch}
+p{margin:0 0 14px}
+.lede{font-size:18.5px; color:var(--muted); max-width:62ch}
+.meta{display:flex; flex-wrap:wrap; gap:8px 22px; font:13px/1.4 var(--f-mono); color:var(--muted); margin-top:18px}
+.meta b{color:var(--ink); font-weight:500}
+code,.mono{font-family:var(--f-mono); font-size:.88em}
+a{color:var(--teal)}
+.sec-num{font:500 13px var(--f-mono); color:var(--accent); display:block; margin-bottom:4px; letter-spacing:.06em}
+.note{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 18px; margin:18px 0; max-width:74ch}
+.note strong{color:var(--accent)}
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin:18px 0}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px 18px; min-width:0}
+.card h4{margin-top:0}
+.card p,.card li{font-size:14.5px}
+.card ul{padding-left:18px; margin:6px 0 0}
+.tag{display:inline-block; font:500 11px/1 var(--f-mono); padding:4px 7px; border-radius:4px; background:var(--teal-soft); color:var(--teal); margin-right:4px; letter-spacing:.03em}
+.tag.a{background:var(--accent-soft); color:var(--accent)}
+dl.ficha{display:grid; grid-template-columns:180px minmax(0,1fr); gap:8px 20px; margin:18px 0; max-width:820px}
+dl.ficha dt{font:500 12px/1.5 var(--f-mono); color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding-top:3px}
+dl.ficha dd{margin:0}
+.tbl{overflow-x:auto; margin:16px 0 22px; border:1px solid var(--line); border-radius:10px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:14px; min-width:720px}
+th,td{text-align:left; vertical-align:top; padding:9px 12px; border-bottom:1px solid var(--line)}
+th{font:500 11.5px/1.3 var(--f-mono); text-transform:uppercase; letter-spacing:.06em; color:var(--muted); background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.id{font:500 12.5px var(--f-mono); color:var(--accent); white-space:nowrap}
+td.dep{font:12.5px var(--f-mono); color:var(--muted); white-space:nowrap}
+figure{margin:26px 0; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto}
+figcaption{font-size:13.5px; color:var(--muted); margin-top:12px; max-width:80ch}
+figcaption b{color:var(--ink)}
+svg.dg{display:block; width:100%; height:auto; min-width:640px; font-family:var(--f-mono)}
+svg.dg text{fill:var(--ink); font-size:12px}
+svg.dg .dim{font-size:11px; fill:var(--muted)}
+svg.dg .dim.strong{fill:var(--accent); font-weight:500}
+svg.dg .ttl{font-size:11px; letter-spacing:.1em; fill:var(--muted)}
+svg.dg .iso-label{font:700 46px var(--f-display); fill:var(--led); letter-spacing:4px}
+svg.dg .iso-big{font:700 48px var(--f-display); fill:var(--ink)}
+svg.dg .bx-t{font:600 12.5px var(--f-body)}
+svg.dg .bx-s{font-size:10.5px; fill:var(--muted)}
+svg.dg .lbl{font-size:10.5px; fill:var(--muted)}
+.ln{stroke:var(--ink); stroke-width:1; stroke-linejoin:round}
+.thin{stroke:var(--muted); stroke-width:.9; fill:none}
+.dash{stroke-dasharray:4 3}
+.fillnone{fill:none}
+.f-front{fill:var(--cab-front)} .f-side{fill:var(--cab-side)} .f-top{fill:var(--cab-top)}
+.f-front2{fill:var(--cab-2)} .f-side2{fill:var(--cab-2)}
+.f-front3{fill:var(--cab-3)} .f-side3{fill:var(--cab-3s)} .f-top3{fill:var(--cab-3t)}
+.f-screen{fill:var(--screen)} .f-sky{fill:var(--scr-sky)} .f-wall{fill:var(--scr-wall)} .f-arch{fill:var(--screen)}
+.f-accent{fill:var(--accent)} .f-teal{fill:var(--teal)} .f-ochre{fill:var(--ochre)} .f-hat{fill:var(--hat)}
+.f-led{fill:var(--led)} .f-white{fill:var(--qr)} .f-ink{fill:var(--ink)} .f-ui{fill:var(--ui)}
+.f-zone{fill:var(--zone)} .f-zone2{fill:var(--zone2)}
+.plane{fill:var(--plane)}
+.ui-ring{fill:var(--ui); stroke:var(--accent); stroke-width:6}
+.accent-stroke{stroke:var(--accent); stroke-width:2.2}
+.box{fill:var(--surface); stroke:var(--ink); stroke-width:1.1}
+.box.hl{stroke:var(--accent); stroke-width:1.8}
+.box.hw{fill:var(--teal-soft); stroke:var(--teal)}
+.zonebox{fill:none; stroke:var(--line); stroke-width:1.2}
+.zonebox.hl{stroke:var(--accent); stroke-dasharray:5 4}
+.arr{stroke:var(--ink); stroke-width:1.2; fill:none}
+.arr.soft{stroke:var(--muted); stroke-dasharray:4 3}
+.arr.pwr{stroke:var(--ochre); stroke-dasharray:6 4; stroke-width:1.5}
+.arr.bad{stroke:var(--accent); stroke-width:1.6}
+.zlabel{font:500 10.5px var(--f-mono); letter-spacing:.08em; fill:var(--muted)}
+pre.code{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; font:12.5px/1.55 var(--f-mono); margin:14px 0 20px}
+pre.mermaid{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto; text-align:center}
+.funnel{display:grid; gap:8px; margin:18px 0}
+.frow{display:grid; grid-template-columns:150px minmax(0,1fr) minmax(0,1.1fr); gap:14px; align-items:center; font-size:14px}
+.frow .bar{height:26px; background:var(--accent); border-radius:4px; opacity:.85}
+.frow .bar.t{background:var(--teal)}
+.frow b{font-weight:600}
+.frow small{color:var(--muted); font-size:12.5px; display:block}
+.legend{display:flex; flex-wrap:wrap; gap:14px; font:12px var(--f-mono); color:var(--muted); margin-top:10px}
+.legend i{display:inline-block; width:22px; height:0; border-top:2px solid var(--ink); vertical-align:middle; margin-right:6px}
+.legend i.p{border-top:2px dashed var(--ochre)}
+.legend i.s{border-top:2px dashed var(--muted)}
+.levels{display:grid; gap:12px; margin:16px 0; counter-reset:lv}
+.lv{display:grid; grid-template-columns:64px minmax(0,1fr); gap:16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px}
+.lv .n{font:700 26px/1 var(--f-display); color:var(--accent)}
+.lv h4{margin:0 0 4px}
+.lv p{margin:0 0 6px; font-size:14.5px}
+.lv .dod{font-size:13.5px; color:var(--muted)}
+ol.q li{margin-bottom:8px}
+@media (max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr); gap:20px; padding-inline:16px}
+  nav.toc{position:static; max-height:none; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px}
+  dl.ficha{grid-template-columns:minmax(0,1fr)}
+  dl.ficha dt{padding-top:10px}
+  .frow{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contenido">
+  <p>Contenido</p>
+  <ol>
+    <li><a href="#entendimiento">1. Lo que entendí</a></li>
+    <li><a href="#observaciones">2. Puntos a corregir</a></li>
+    <li><a href="#antecedentes">3. Ideas de los antecedentes</a></li>
+    <li><a href="#concepto">4. Concepto y experiencias</a></li>
+    <li><a href="#arquitectura">5. Arquitectura modular</a></li>
+    <li><a href="#objetivos">6. Objetivos por módulo</a></li>
+    <li><a href="#acople">7. Hitos de acoplamiento</a></li>
+    <li><a href="#hardware">8. Hardware y componentes</a></li>
+    <li><a href="#planos">9. Planos y vistas</a></li>
+    <li><a href="#investigacion">10. Método con turistas</a></li>
+    <li><a href="#aplicabilidad">11. Aplicabilidad</a></li>
+    <li><a href="#agentes">12. Agentes de trabajo</a></li>
+    <li><a href="#riesgos">13. Riesgos</a></li>
+    <li><a href="#preguntas">14. Preguntas abiertas</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Trabajo de grado · Ingeniería de Sistemas · Universidad de Cartagena</div>
+  <h1>Magic Mirror: plan de desarrollo modular</h1>
+  <p class="lede">Documento de trabajo para construir el espejo interactivo con realidad aumentada del Centro Histórico de Cartagena por piezas independientes que después se acoplan. Cubre software, contenido 3D, hardware y el método para obtener información de los turistas.</p>
+  <div class="meta">
+    <span>Versión <b>0.1 · borrador</b></span>
+    <span>Base <b>Propuesta “Corrección 1” (46 págs.)</b></span>
+    <span>Fecha <b>6 oct 2026</b></span>
+    <span>Estado <b>sujeto a cambios</b></span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="entendimiento">
+<h2><span class="sec-num">01</span>Lo que entendí del proyecto</h2>
+<p>Un espejo digital de cuerpo completo, ubicado en un punto de alta afluencia, que muestra al visitante dentro de escenas y personajes de la historia de Cartagena, le permite tomarse una foto y compartirla. El objetivo es producir un <b>producto mínimo viable</b> y validarlo con usuarios reales, no un producto comercial.</p>
+<dl class="ficha">
+  <dt>Pregunta</dt><dd>¿Cómo integrar tecnología interactiva para impulsar el turismo cultural en el Centro Histórico de Cartagena?</dd>
+  <dt>Objetivo general</dt><dd>Diseñar, implementar y validar un MVP de espejo interactivo con RA, integrando hardware con soporte de IA y software libre.</dd>
+  <dt>Objetivos específicos</dt><dd>(1) Documentar requisitos técnicos, funcionales y sociales. (2) Diseñar una interfaz intuitiva con identidad cultural usando Double Diamond XR. (3) Implementar motor de RA básico, filtros temáticos y captura de fotos. (4) Validar aceptabilidad y usabilidad en campo con datos de uso y encuestas breves.</dd>
+  <dt>Dentro del alcance</dt><dd>Cámara estándar y gestos básicos; modelos 3D simplificados y recursos 2D; interfaz en español y versión básica en inglés; registros de uso anónimos; un solo sitio piloto (propuesto: sede Piedra de Bolívar).</dd>
+  <dt>Fuera del alcance</dt><dd>Sensores de profundidad, ventas o publicidad de marcas, pagos, app móvil, mantenimiento posterior, accesibilidad sensorial avanzada, almacenar datos personales o imágenes.</dd>
+  <dt>Hipótesis</dt><dd><b>H1</b>: a mayor calidad de la información de RA, mayor satisfacción. <b>H2</b>: a mayor facilidad de uso, mayor intención de uso.</dd>
+  <dt>Método</dt><dd>Double Diamond XR: Descubrir → Definir → Desarrollar → Entregar. Enfoque mixto, exploratorio y aplicado.</dd>
+  <dt>Entregables</dt><dd>Prototipo funcional, documentación técnica para replicarlo e informe de validación (métricas de uso, encuesta de satisfacción y respuestas cualitativas).</dd>
+  <dt>Hardware propuesto</dt><dd>Óptimo: TV 75″ + marco táctil IR + Jetson Nano + cámara OBSBOT. Estándar: tótem exterior IP65 + Jetson Nano + Logitech MX Brio. <b>Cambio previsto:</b> Jetson Nano → portátil desarmado; procesamiento pesado en un servidor propio.</dd>
+</dl>
+</section>
+
+<!-- 2 -->
+<section id="observaciones">
+<h2><span class="sec-num">02</span>Puntos de la propuesta que conviene corregir</h2>
+<p>Al leer el documento encontré contradicciones que un jurado puede señalar. Varias se resuelven con el mismo cambio de enfoque que ya tienes pensado.</p>
+<div class="tbl"><table>
+<thead><tr><th>Dónde</th><th>Qué dice</th><th>Problema</th><th>Sugerencia</th></tr></thead>
+<tbody>
+<tr><td class="id">§5</td><td>“plazo de seis (4) meses”</td><td>Número inconsistente.</td><td>Unificar en 4 meses.</td></tr>
+<tr><td class="id">§7.1.1, §7.1.3</td><td>Recomienda cámara RGB‑D (Intel RealSense).</td><td>§5 descarta sensores de profundidad por costo.</td><td>Declarar cámara RGB + estimación de pose por software (MediaPipe). RGB‑D queda como trabajo futuro.</td></tr>
+<tr><td class="id">§7.1.1</td><td>Unity + Vuforia como plataforma principal.</td><td>Vuforia rastrea imágenes y objetos, sobre todo en móviles. Un espejo necesita rastrear cuerpo, cara y manos.</td><td>Justificar MediaPipe (pose, cara, manos, segmentación) con Three.js o Unity como motor de render.</td></tr>
+<tr><td class="id">§7.1.1</td><td>“Cartago”; “modo sin notas”.</td><td>Errores de traducción.</td><td>“Cartagena”; “sin marcadores (markerless)”.</td></tr>
+<tr><td class="id">§7.1.3</td><td>Reconocimiento facial para adaptar el contenido al “perfil lingüístico y cultural”.</td><td>Los datos biométricos son datos sensibles (Ley 1581). Inferir cultura por rasgos faciales es éticamente problemático y contradice §5.</td><td>Usar <b>detección</b> de rostro (no reconocimiento) solo para anclar accesorios. El idioma lo elige el usuario.</td></tr>
+<tr><td class="id">§5 vs §4.1</td><td>“No se almacenarán imágenes”, pero el objetivo incluye capturar y compartir fotos.</td><td>Contradicción directa.</td><td>Redactar un <b>flujo efímero</b>: la foto se entrega por QR con enlace que expira (p. ej. 24 h), se borra automáticamente y se pide consentimiento antes de capturar.</td></tr>
+<tr><td class="id">§7.1.5</td><td>TAM = “Total Addressable Market”.</td><td>En este contexto TAM es <i>Technology Acceptance Model</i> (Davis, 1989; ya está en la ref. [15]).</td><td>Corregir el término.</td></tr>
+<tr><td class="id">§7.1.5</td><td>Recomendador híbrido con filtrado colaborativo.</td><td>El filtrado colaborativo necesita historial por usuario identificable, y eso contradice el anonimato.</td><td>Ordenar experiencias por popularidad según contexto (hora, idioma, tamaño de grupo) o dejarlo como trabajo futuro.</td></tr>
+<tr><td class="id">§7.1.7, §7.3.3</td><td>WCAG 2.1 AA / Res. 1519 de 2020.</td><td>La resolución obliga a sujetos de la Ley 1712, y §5 excluye funciones para discapacidad visual.</td><td>Presentarla como referencia de buenas prácticas y aplicar lo que sí cabe: contraste, tamaño de texto, alcance físico de controles y subtítulos.</td></tr>
+<tr><td class="id">§6.2 (Cárdenas Gasca)</td><td>Spark AR como medio de difusión.</td><td>Meta cerró Spark AR en enero de 2025.</td><td>Usarlo como lección: no depender de plataformas de terceros para el núcleo.</td></tr>
+<tr><td class="id">Presupuesto</td><td>Material bibliográfico $543.215 (global) vs $1.343.215 (Tabla 6). Numeración “Tabla 1.1” en la lista y “Tabla 2.1” en el cuerpo.</td><td>Cifras y numeración que no cuadran.</td><td>Conciliar totales y numeración. Actualizar equipos al reemplazar la Jetson Nano.</td></tr>
+<tr><td class="id">Hardware</td><td>Jetson Nano (original).</td><td>Descontinuada; su sistema quedó en JetPack 4.6 (Ubuntu 18.04).</td><td>Nombrarla en la tesis como “unidad de procesamiento de borde”, sin atarla a un modelo, y justificar el portátil por costo cero.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 3 -->
+<section id="antecedentes">
+<h2><span class="sec-num">03</span>Ideas que dejan los antecedentes</h2>
+<p>Cada antecedente de la propuesta deja una lección concreta. Al lado está cómo la convierto en algo construible y en qué módulo vive.</p>
+<div class="grid2">
+  <div class="card"><h4>Schultz &amp; Gorlas (2023) · espejos en punto de venta</h4>
+    <p>El espejo aumenta la intención de compra cruzada, pero pierde efecto cuando se centra en un solo proveedor. También encontraron diferencias por género.</p>
+    <ul><li><b>Idea:</b> ofrecer variedad de experiencias (época, música, fiesta) en vez de un solo filtro, y medir cuál eligen por segmento.</li><li><span class="tag">AR-7</span><span class="tag">DAT-1</span></li></ul></div>
+  <div class="card"><h4>Anderiesa et al. (2023) · TourIn, Indonesia</h4>
+    <p>La RA con audioguía motivó a visitar lugares, pero los usuarios la sintieron “básica”.</p>
+    <ul><li><b>Idea:</b> invertir en la <i>calidad</i> del efecto (recorte limpio, integración de color) más que en la cantidad de filtros. Cada foto lleva un enlace “dónde está esto en la vida real” para convertir la experiencia en una visita.</li><li><span class="tag">AR-6</span><span class="tag">CAP-4</span></li></ul></div>
+  <div class="card"><h4>Wu &amp; Hong (2022) · instrumentos de Guizhou</h4>
+    <p>Texto, audio y modelos 3D ligados a objetos reales mejoraron la comprensión (97 %) y la motivación (89 %).</p>
+    <ul><li><b>Idea:</b> una experiencia musical con tambor alegre, gaita y champeta donde el gesto de la mano “toca” el instrumento y una voz explica su origen.</li><li><span class="tag">ART-8</span><span class="tag">ART-11</span></li></ul></div>
+  <div class="card"><h4>Dani (2018) · espejos de Amazon</h4>
+    <p>Superponer ropa y escenarios sobre el reflejo funciona, pero la precisión de tallas y texturas es limitada.</p>
+    <ul><li><b>Idea:</b> priorizar <b>reemplazo de fondo</b> y accesorios rígidos (sombreros, objetos), que no dependen de tallas. Las prendas con rigging vienen después.</li><li><span class="tag">AR-2</span><span class="tag">AR-3</span></li></ul></div>
+  <div class="card"><h4>Dinhopl &amp; Gretzel (2016) · selfie como mirada turística</h4>
+    <p>La selfie sirve para mostrarse dentro del destino, no solo para documentarlo.</p>
+    <ul><li><b>Idea:</b> la foto es el producto. Composición con marco, lugar y hashtag, y sugerencias de pose en pantalla.</li><li><span class="tag">CAP-1</span><span class="tag">UX-6</span></li></ul></div>
+  <div class="card"><h4>Gómez Galvis et al. (2024) · Norte de Santander</h4>
+    <p>Usaron Blender + Unity, pero su primera versión no tenía RA y la validaron con un solo experto.</p>
+    <ul><li><b>Idea:</b> tener RA desde el primer acoplamiento y validar con turistas en cada incremento. El pipeline de Blender sí se reutiliza.</li><li><span class="tag">A1</span><span class="tag">INV-8</span></li></ul></div>
+  <div class="card"><h4>Ariza‑Colpas et al. (2023) · Cesar</h4>
+    <p>Metodología ágil con interacción continua con usuarios finales.</p>
+    <ul><li><b>Idea:</b> cada hito de acoplamiento termina con una prueba corta con usuarios.</li><li><span class="tag">INV-8</span></li></ul></div>
+  <div class="card"><h4>Cárdenas Gasca et al. (2022) · Museo de Memoria</h4>
+    <p>Co-diseño de narrativas sensibles: equilibrar inmersión y respeto.</p>
+    <ul><li><b>Idea:</b> Cartagena tiene historia sensible (esclavización, Inquisición, Palenque). Ningún tema así se convierte en “disfraz”. Lista de temas sensibles y revisión curatorial antes de publicar.</li><li><span class="tag a">REF-4</span></li></ul></div>
+  <div class="card"><h4>Chisaba Pereira (2022) · RA en retail</h4>
+    <p>Las barreras son costo, personal capacitado y baja apropiación del público.</p>
+    <ul><li><b>Idea:</b> uso sin instalar nada y sin instrucciones, más una guía de operación para quien cuide el equipo.</li><li><span class="tag">OPS-4</span></li></ul></div>
+  <div class="card"><h4>Cabarcas et al. (2020) · Claustro de La Merced</h4>
+    <p>Precedente local: realidad mixta junto a las cenizas de García Márquez.</p>
+    <ul><li><b>Idea:</b> una experiencia de “realismo mágico” con mariposas amarillas que siguen la mano. Usa motivos genéricos, sin citar textos protegidos.</li><li><span class="tag">ART-9</span><span class="tag">AR-8</span></li></ul></div>
+</div>
+
+<h3>Antecedentes que vale la pena añadir</h3>
+<p>La propuesta no cita la línea de investigación sobre <b>pantallas interactivas en espacio público</b>, que es justo el caso de este espejo. Verifica cada referencia antes de citarla:</p>
+<ul>
+  <li><b>Müller et al. (2012), “Looking Glass”, CHI.</b> En una vitrina, mostrar la imagen espejo del transeúnte fue la mejor señal para que la gente notara que la pantalla era interactiva. Respalda directamente el modo atracción (UX-2).</li>
+  <li><b>Brignull &amp; Rogers (2003), INTERACT.</b> El <i>efecto panal</i> (honeypot): ver a otros interactuar atrae a más personas. Conviene medirlo en la observación.</li>
+  <li><b>Michelis &amp; Müller (2011), IJHCI.</b> El <i>embudo de audiencia</i>: pasar → notar → acercarse → interactuar → interactuar en grupo → irse. Organiza las métricas de la sección 10.</li>
+  <li><b>Müller et al. (2009).</b> <i>Display blindness</i>: la gente ignora pantallas que parecen publicidad. Es un argumento para el diseño de la corona y el marco.</li>
+  <li><b>Blum et al. (2012), “mirracle”, IEEE VR.</b> Espejo mágico con RA aplicado a educación en anatomía.</li>
+  <li><b>Lugaresi et al. (2019), MediaPipe</b> y <b>Bazarevsky et al. (2020), BlazePose</b>, como base técnica de la visión por computador.</li>
+</ul>
+</section>
+
+<!-- 4 -->
+<section id="concepto">
+<h2><span class="sec-num">04</span>Concepto general y experiencias propuestas</h2>
+<p>El espejo funciona como un <b>portal en el tiempo</b>: el visitante se ve a sí mismo dentro de una Cartagena de otra época, con accesorios que siguen su cuerpo, escucha una narración de 20 a 30 segundos y se lleva la foto en el celular. Cada experiencia es un <b>paquete independiente</b> (fondo, accesorios, audio, textos ES/EN y un manifiesto), así se pueden agregar, quitar o probar sin tocar el motor.</p>
+
+<figure>
+<svg class="dg" viewBox="0 -20 960 420" role="img" aria-label="Orden de composición de cada cuadro: fondo histórico, persona recortada, accesorios anclados a puntos del cuerpo e interfaz encima."><g transform="matrix(0.27713,0.16000,0,0.32000,230.00000,250.00000)"><rect x="0" y="-600" width="380" height="600" class="plane"/><rect x="0" y="-600" width="380" height="600" class="f-sky"/><rect x="0" y="-300" width="380" height="300" class="f-wall"/><path d="M25,0 L25,-180 A45,45 0 0 1 115,-180 L115,0 Z" class="f-arch"/><path d="M145,0 L145,-180 A45,45 0 0 1 235,-180 L235,0 Z" class="f-arch"/><path d="M265,0 L265,-180 A45,45 0 0 1 355,-180 L355,0 Z" class="f-arch"/><rect x="0" y="-600" width="380" height="600" class="ln fillnone"/></g><g transform="matrix(0.27713,0.16000,0,0.32000,182.88822,277.20000)"><rect x="0" y="-600" width="380" height="600" class="plane"/><path d="M150,-380 Q190,-395 230,-380 L262,-345 L272,-120 L244,-120 L236,-240 L230,0 L198,0 L190,-200 L182,0 L150,0 L144,-240 L136,-120 L108,-120 L118,-345 Z" class="f-accent"/><circle cx="190" cy="-430" r="40" class="f-accent"/><rect x="0" y="-600" width="380" height="600" class="ln fillnone"/></g><g transform="matrix(0.27713,0.16000,0,0.32000,135.77644,304.40000)"><rect x="0" y="-600" width="380" height="600" class="plane"/><path d="M135,-455 Q190,-440 245,-455 L230,-475 L190,-515 L150,-475 Z" class="f-hat"/><path d="M150,-380 L190,-330 L230,-380 L215,-372 L190,-350 L165,-372 Z" class="f-ochre"/><circle cx="190" cy="-430" r="5" class="f-teal"/><circle cx="150" cy="-380" r="5" class="f-teal"/><circle cx="230" cy="-380" r="5" class="f-teal"/><circle cx="190" cy="-330" r="5" class="f-teal"/><rect x="0" y="-600" width="380" height="600" class="ln fillnone"/></g><g transform="matrix(0.27713,0.16000,0,0.32000,88.66465,331.60000)"><rect x="0" y="-600" width="380" height="600" class="plane"/><rect x="40" y="-575" width="300" height="34" rx="17" class="f-ui"/><circle cx="190" cy="-300" r="44" class="ui-ring"/><text x="190" y="-284" text-anchor="middle" class="iso-big">3</text><rect x="290" y="-80" width="70" height="70" class="f-white"/><rect x="300" y="-70" width="18" height="18" class="f-ink"/><rect x="332" y="-70" width="18" height="18" class="f-ink"/><rect x="300" y="-38" width="18" height="18" class="f-ink"/><rect x="0" y="-600" width="380" height="600" class="ln fillnone"/></g><polyline points="335.3,138.0 600,60" class="thin"/><circle cx="335.3" cy="138.0" r="2.6" class="f-ink"/><text x="608" y="64">1 · Fondo histórico (escena 1741, murallas)</text><polyline points="288.2,203.6 600,130" class="thin"/><circle cx="288.2" cy="203.6" r="2.6" class="f-ink"/><text x="608" y="134">2 · Persona recortada (máscara de segmentación)</text><polyline points="241.1,269.2 600,200" class="thin"/><circle cx="241.1" cy="269.2" r="2.6" class="f-ink"/><text x="608" y="204">3 · Accesorios anclados a puntos del cuerpo</text><polyline points="194.0,334.8 600,270" class="thin"/><circle cx="194.0" cy="334.8" r="2.6" class="f-ink"/><text x="608" y="274">4 · Interfaz: menú, cuenta regresiva, QR</text></svg>
+<figcaption><b>Figura 1.</b> Cada cuadro se compone en cuatro capas, en este orden. El fondo y los accesorios vienen del paquete de la experiencia; la persona se recorta del video en vivo; la interfaz va siempre encima.</figcaption>
+</figure>
+
+<div class="grid2">
+  <div class="card"><h4>Portal 1741</h4><p>Fondo de murallas y del Castillo de San Felipe durante el sitio de Vernon. Accesorios: tricornio y casaca. La narración sigue el esquema de la propuesta (§7.1.4): introducción, momento central y reflexión.</p><span class="tag">fondo + accesorios rígidos</span></div>
+  <div class="card"><h4>Balcones y buganvillas</h4><p>Calle colonial con balcones de madera y fachadas de colores. Es la experiencia más simple y sirve de base para probar el motor.</p><span class="tag">solo fondo</span></div>
+  <div class="card"><h4>Ritmo del Caribe</h4><p>Reto de 10 segundos: imitar poses de champeta o cumbia. El espejo puntúa la pose y genera un clip corto. Muy compartible.</p><span class="tag">pose + audio + GIF</span></div>
+  <div class="card"><h4>Realismo mágico</h4><p>Mariposas amarillas que se posan en la mano y en los hombros. No necesita fondo histórico, es pura interacción.</p><span class="tag">partículas + manos</span></div>
+  <div class="card"><h4>Retrato colonial <span class="tag a">opcional · servidor</span></h4><p>La foto se estiliza como óleo de época en el servidor y llega por el QR unos minutos después. No exige tiempo real.</p><span class="tag">IA generativa asíncrona</span></div>
+  <div class="card"><h4>Mascota guía</h4><p>Un personaje original (por ejemplo, una iguana del Parque del Centenario) que saluda, explica y celebra. Evita representar personas reales o comunidades sin consentimiento.</p><span class="tag">rigging + animación</span></div>
+</div>
+<div class="note"><strong>Modo grupo.</strong> Los turistas suelen llegar en parejas o grupos. La segmentación recorta a varias personas a la vez y la pose puede seguir hasta 4. Diseñar para grupos desde el inicio cambia el campo visual de la cámara, el ancho de la zona de interacción y la composición de la foto.</div>
+</section>
+
+<!-- 5 -->
+<section id="arquitectura">
+<h2><span class="sec-num">05</span>Arquitectura modular del software</h2>
+<p>Cinco reglas permiten construir cada módulo por separado y acoplarlo después sin reescribirlo:</p>
+<ol>
+  <li><b>Contratos primero.</b> Los módulos solo se comunican mediante mensajes con esquema definido (JSON Schema en una carpeta <code>contracts/</code>). Si el contrato no cambia, un módulo se puede reemplazar sin tocar los demás.</li>
+  <li><b>Cada módulo corre solo.</b> Tiene su propia demo con datos simulados o grabados (por ejemplo, el render AR se desarrolla con landmarks grabados, sin cámara).</li>
+  <li><b>Tiempo real en local, lo pesado en remoto.</b> Todo lo que afecta al reflejo corre en el portátil. El servidor de casa solo hace lo que puede esperar segundos.</li>
+  <li><b>Funciona sin red.</b> Si se cae internet, el espejo sigue funcionando; los eventos esperan en una cola local y la foto se muestra en pantalla aunque no haya QR.</li>
+  <li><b>Privacidad por diseño.</b> No se guardan video ni landmarks. Las fotos viven 24 h y la telemetría usa un identificador de sesión aleatorio.</li>
+</ol>
+
+<figure>
+<svg class="dg" viewBox="0 0 1080 530" role="img" aria-label="Arquitectura: en el portátil corren en tiempo real la visión, el render, la interacción, el contenido, la captura y la telemetría; por un túnel HTTPS envían foto y eventos al servidor en casa, que guarda fotos con caducidad, eventos y encuestas; el celular del turista escanea el QR y descarga la foto desde el servidor.">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="f-ink"/></marker></defs>
+<rect x="10" y="30" width="565" height="390" rx="10" class="zonebox"/>
+<text x="24" y="52" class="zlabel">ESPEJO · PORTÁTIL · TIEMPO REAL (OBJETIVO ≥ 24 FPS)</text>
+<rect x="650" y="30" width="420" height="370" rx="10" class="zonebox"/>
+<text x="664" y="52" class="zlabel">SERVIDOR EN CASA · ASÍNCRONO (SEGUNDOS)</text>
+<line x1="592" y1="30" x2="592" y2="400" class="arr soft"/><line x1="632" y1="30" x2="632" y2="400" class="arr soft"/>
+<text x="612" y="215" transform="rotate(-90 612 215)" text-anchor="middle" class="zlabel">TÚNEL HTTPS · CLOUDFLARE / TAILSCALE</text>
+<rect x="650" y="430" width="420" height="90" rx="10" class="zonebox"/>
+<text x="664" y="452" class="zlabel">CELULAR DEL TURISTA · SIN INSTALAR APP</text>
+<!-- fila 1 -->
+<rect x="25" y="80" width="110" height="46" rx="6" class="box hw"/><text x="80" y="100" text-anchor="middle" class="bx-t">Cámara</text><text x="80" y="116" text-anchor="middle" class="bx-s">USB 1080p</text>
+<rect x="165" y="80" width="110" height="46" rx="6" class="box"/><text x="220" y="100" text-anchor="middle" class="bx-t">VIS · Visión</text><text x="220" y="116" text-anchor="middle" class="bx-s">MediaPipe</text>
+<rect x="305" y="80" width="110" height="46" rx="6" class="box hl"/><text x="360" y="100" text-anchor="middle" class="bx-t">AR · Render</text><text x="360" y="116" text-anchor="middle" class="bx-s">Three.js / WebGL</text>
+<rect x="445" y="80" width="110" height="46" rx="6" class="box hw"/><text x="500" y="100" text-anchor="middle" class="bx-t">Pantalla</text><text x="500" y="116" text-anchor="middle" class="bx-s">50″ vertical</text>
+<!-- fila 2 -->
+<rect x="25" y="190" width="110" height="46" rx="6" class="box hw"/><text x="80" y="210" text-anchor="middle" class="bx-t">ESP32</text><text x="80" y="226" text-anchor="middle" class="bx-s">botón · LED · ToF</text>
+<rect x="165" y="190" width="110" height="46" rx="6" class="box"/><text x="220" y="210" text-anchor="middle" class="bx-t">Bus local</text><text x="220" y="226" text-anchor="middle" class="bx-s">MQTT</text>
+<rect x="305" y="190" width="110" height="46" rx="6" class="box"/><text x="360" y="210" text-anchor="middle" class="bx-t">UX · Interacción</text><text x="360" y="226" text-anchor="middle" class="bx-s">máquina de estados</text>
+<rect x="445" y="190" width="110" height="46" rx="6" class="box"/><text x="500" y="210" text-anchor="middle" class="bx-t">ART · Contenido</text><text x="500" y="226" text-anchor="middle" class="bx-s">paquetes</text>
+<!-- fila 3 -->
+<rect x="305" y="300" width="110" height="46" rx="6" class="box"/><text x="360" y="320" text-anchor="middle" class="bx-t">CAP · Captura</text><text x="360" y="336" text-anchor="middle" class="bx-s">foto · GIF · QR</text>
+<rect x="445" y="300" width="110" height="46" rx="6" class="box"/><text x="500" y="320" text-anchor="middle" class="bx-t">DAT · Telemetría</text><text x="500" y="336" text-anchor="middle" class="bx-s">cola offline</text>
+<!-- flechas espejo -->
+<line x1="135" y1="103" x2="164" y2="103" class="arr" marker-end="url(#a1)"/><text x="150" y="96" text-anchor="middle" class="lbl">video</text>
+<line x1="275" y1="103" x2="304" y2="103" class="arr" marker-end="url(#a1)"/><text x="290" y="96" text-anchor="middle" class="lbl">puntos</text>
+<line x1="415" y1="103" x2="444" y2="103" class="arr" marker-end="url(#a1)"/><text x="430" y="96" text-anchor="middle" class="lbl">HDMI</text>
+<line x1="240" y1="126" x2="320" y2="189" class="arr" marker-end="url(#a1)"/><text x="268" y="168" text-anchor="end" class="lbl">gestos, presencia</text>
+<line x1="350" y1="190" x2="350" y2="127" class="arr" marker-end="url(#a1)"/><text x="345" y="150" text-anchor="end" class="lbl">escena</text>
+<line x1="470" y1="190" x2="402" y2="127" class="arr" marker-end="url(#a1)"/><text x="448" y="160" class="lbl">paquete</text>
+<line x1="136" y1="213" x2="164" y2="213" class="arr" marker-start="url(#a1)" marker-end="url(#a1)"/><text x="150" y="252" text-anchor="middle" class="lbl">MQTT</text>
+<line x1="276" y1="213" x2="304" y2="213" class="arr" marker-start="url(#a1)" marker-end="url(#a1)"/>
+<line x1="360" y1="236" x2="360" y2="299" class="arr" marker-end="url(#a1)"/><text x="366" y="272" class="lbl">capturar</text>
+<line x1="400" y1="236" x2="470" y2="299" class="arr" marker-end="url(#a1)"/><text x="446" y="262" class="lbl">sesión</text>
+<!-- hacia servidor -->
+<polyline points="415,330 430,330 430,395 640,395 640,232 739,232" class="arr" marker-end="url(#a1)"/><text x="440" y="389" class="lbl">foto JPG (HTTPS)</text>
+<polyline points="555,323 620,323 620,250 739,250" class="arr" marker-end="url(#a1)"/><text x="560" y="340" class="lbl">eventos</text>
+<polyline points="740,210 556,210" class="arr soft" marker-end="url(#a1)"/><text x="562" y="203" class="lbl">sincroniza contenido</text>
+<!-- servidor -->
+<rect x="740" y="200" width="140" height="60" rx="6" class="box"/><text x="810" y="224" text-anchor="middle" class="bx-t">SRV · API</text><text x="810" y="242" text-anchor="middle" class="bx-s">FastAPI · enlaces firmados</text>
+<rect x="670" y="80" width="130" height="46" rx="6" class="box"/><text x="735" y="100" text-anchor="middle" class="bx-t">Worker IA</text><text x="735" y="116" text-anchor="middle" class="bx-s">opcional · GPU</text>
+<rect x="920" y="80" width="130" height="46" rx="6" class="box"/><text x="985" y="100" text-anchor="middle" class="bx-t">Tablero</text><text x="985" y="116" text-anchor="middle" class="bx-s">Grafana / Metabase</text>
+<rect x="670" y="310" width="130" height="46" rx="6" class="box"/><text x="735" y="330" text-anchor="middle" class="bx-t">Fotos</text><text x="735" y="346" text-anchor="middle" class="bx-s">caducan a las 24 h</text>
+<rect x="920" y="310" width="130" height="46" rx="6" class="box"/><text x="985" y="330" text-anchor="middle" class="bx-t">Base de datos</text><text x="985" y="346" text-anchor="middle" class="bx-s">eventos · encuestas</text>
+<line x1="760" y1="260" x2="760" y2="309" class="arr" marker-end="url(#a1)"/><text x="766" y="290" class="lbl">guarda</text>
+<polyline points="880,230 960,230 960,309" class="arr" marker-end="url(#a1)"/><text x="900" y="223" class="lbl">inserta</text>
+<line x1="690" y1="127" x2="690" y2="309" class="arr" marker-start="url(#a1)" marker-end="url(#a1)"/><text x="696" y="150" class="lbl">estiliza</text>
+<line x1="1030" y1="126" x2="1030" y2="309" class="arr" marker-end="url(#a1)"/><text x="1024" y="220" text-anchor="end" class="lbl">consulta</text>
+<!-- celular -->
+<rect x="760" y="462" width="140" height="46" rx="6" class="box hw"/><text x="830" y="482" text-anchor="middle" class="bx-t">Página de la foto</text><text x="830" y="498" text-anchor="middle" class="bx-s">descarga + encuesta</text>
+<line x1="840" y1="461" x2="840" y2="261" class="arr" marker-end="url(#a1)"/><text x="846" y="420" class="lbl">abre el enlace</text>
+<polyline points="360,346 360,485 759,485" class="arr soft" marker-end="url(#a1)"/><text x="372" y="478" class="lbl">el turista escanea el QR de la pantalla</text>
+</svg>
+<figcaption><b>Figura 2.</b> Qué corre dónde. Todo lo que afecta al reflejo (visión, render, interacción) se queda en el portátil. Hacia el servidor solo viajan la foto aceptada y los eventos anónimos, y el turista recupera la foto desde su celular con el QR.</figcaption>
+</figure>
+
+<h3>¿Por qué no procesar todo en el servidor de casa?</h3>
+<p>Un espejo se siente roto si el reflejo llega tarde. Si el video sube por 4G al servidor y vuelve procesado, la latencia de red y sus variaciones se suman a cada cuadro, y cualquier corte congela el espejo. El servidor sirve para lo que tolera segundos de espera.</p>
+<figure>
+<svg class="dg" viewBox="0 0 1000 250" role="img" aria-label="Comparación: en la opción A el video sube al servidor y regresa, por lo que el reflejo depende de la red; en la opción B la IA corre en el portátil y al servidor solo llegan foto y eventos de forma ocasional.">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="f-ink"/></marker></defs>
+<rect x="10" y="10" width="480" height="230" rx="10" class="zonebox"/>
+<text x="26" y="34" class="zlabel">A · TODO EN EL SERVIDOR</text>
+<rect x="30" y="70" width="90" height="44" rx="6" class="box hw"/><text x="75" y="96" text-anchor="middle" class="bx-t">Cámara</text>
+<rect x="160" y="70" width="110" height="44" rx="6" class="box"/><text x="215" y="96" text-anchor="middle" class="bx-t">Portátil</text>
+<rect x="370" y="70" width="100" height="44" rx="6" class="box"/><text x="420" y="90" text-anchor="middle" class="bx-t">Servidor</text><text x="420" y="105" text-anchor="middle" class="bx-s">IA</text>
+<rect x="160" y="170" width="110" height="44" rx="6" class="box hw"/><text x="215" y="196" text-anchor="middle" class="bx-t">Pantalla</text>
+<line x1="120" y1="92" x2="159" y2="92" class="arr" marker-end="url(#a2)"/>
+<line x1="270" y1="82" x2="369" y2="82" class="arr bad" marker-end="url(#a2)"/><text x="320" y="74" text-anchor="middle" class="lbl">video ↑</text>
+<line x1="369" y1="104" x2="271" y2="104" class="arr bad" marker-end="url(#a2)"/><text x="320" y="122" text-anchor="middle" class="lbl">resultado ↓</text>
+<line x1="215" y1="114" x2="215" y2="169" class="arr" marker-end="url(#a2)"/>
+<text x="290" y="180" class="lbl">la red entra en cada cuadro:</text>
+<text x="290" y="195" class="lbl">latencia + variación;</text>
+<text x="290" y="210" class="lbl">si cae el 4G, el espejo se congela</text>
+<rect x="510" y="10" width="480" height="230" rx="10" class="zonebox hl"/>
+<text x="526" y="34" class="zlabel">B · HÍBRIDO (RECOMENDADO)</text>
+<rect x="530" y="70" width="90" height="44" rx="6" class="box hw"/><text x="575" y="96" text-anchor="middle" class="bx-t">Cámara</text>
+<rect x="660" y="70" width="120" height="44" rx="6" class="box hl"/><text x="720" y="90" text-anchor="middle" class="bx-t">Portátil</text><text x="720" y="105" text-anchor="middle" class="bx-s">IA en tiempo real</text>
+<rect x="870" y="70" width="100" height="44" rx="6" class="box"/><text x="920" y="90" text-anchor="middle" class="bx-t">Servidor</text><text x="920" y="105" text-anchor="middle" class="bx-s">fotos · datos</text>
+<rect x="660" y="170" width="120" height="44" rx="6" class="box hw"/><text x="720" y="196" text-anchor="middle" class="bx-t">Pantalla</text>
+<line x1="620" y1="92" x2="659" y2="92" class="arr" marker-end="url(#a2)"/>
+<line x1="720" y1="114" x2="720" y2="169" class="arr" marker-end="url(#a2)"/>
+<line x1="780" y1="92" x2="869" y2="92" class="arr soft" marker-end="url(#a2)"/><text x="825" y="84" text-anchor="middle" class="lbl">foto + eventos</text><text x="825" y="122" text-anchor="middle" class="lbl">ocasional</text>
+<text x="800" y="180" class="lbl">sin red el espejo sigue;</text>
+<text x="800" y="195" class="lbl">los datos esperan en cola</text>
+</svg>
+<figcaption><b>Figura 3.</b> La diferencia entre las dos opciones es el tráfico que cruza la red en cada cuadro (rojo en A). En B ese tráfico desaparece y la red solo transporta datos ocasionales.</figcaption>
+</figure>
+
+<h3>Módulos</h3>
+<div class="tbl"><table>
+<thead><tr><th>Prefijo</th><th>Módulo</th><th>Hace</th><th>Recibe</th><th>Entrega</th><th>Demo independiente</th></tr></thead>
+<tbody>
+<tr><td class="id">VIS</td><td>Visión</td><td>Presencia, pose, cara, manos y máscara de persona.</td><td>Video de cámara</td><td>Landmarks + máscara + eventos de gesto</td><td>Dibuja esqueleto y máscara sobre video o sobre una grabación.</td></tr>
+<tr><td class="id">AR</td><td>Render AR</td><td>Compone las capas y ancla los accesorios.</td><td>Landmarks, máscara, paquete</td><td>Imagen en pantalla (canvas)</td><td>Reproduce grabaciones de landmarks sin cámara.</td></tr>
+<tr><td class="id">UX</td><td>Interacción</td><td>Máquina de estados, menús, cursor, encuesta en espejo.</td><td>Gestos, botón, presencia</td><td>Escena activa, órdenes de captura, eventos</td><td>Se maneja con teclado y ratón simulando gestos.</td></tr>
+<tr><td class="id">ART</td><td>Contenido</td><td>Paquetes de experiencia: modelos, fondos, audio, textos.</td><td>Referencias, guiones</td><td>Carpeta con <code>manifest.json</code> + assets</td><td>Visor de paquetes en el navegador.</td></tr>
+<tr><td class="id">CAP</td><td>Captura y compartir</td><td>Composición final, subida, QR y página móvil.</td><td>Canvas de AR, orden de captura</td><td>Enlace efímero + QR</td><td>Sube una imagen de prueba y muestra el QR.</td></tr>
+<tr><td class="id">DAT</td><td>Telemetría</td><td>Registra eventos y embudo, guarda cola sin red.</td><td>Eventos del bus</td><td>Lotes JSON al servidor</td><td>Genera eventos sintéticos y verifica el tablero.</td></tr>
+<tr><td class="id">SRV</td><td>Servidor</td><td>API, fotos con caducidad, base de datos, tablero, worker IA.</td><td>Fotos, eventos, encuestas</td><td>Enlaces, datos para análisis</td><td>Docker Compose con datos falsos.</td></tr>
+<tr><td class="id">HW</td><td>Hardware e IoT</td><td>Gabinete, energía, ventilación, luces, botón, sensores.</td><td>Órdenes MQTT</td><td>Eventos MQTT (botón, distancia, temperatura)</td><td>ESP32 en protoboard con broker local.</td></tr>
+<tr><td class="id">OPS</td><td>Operación</td><td>Modo kiosco, autoarranque, vigilante, actualizaciones.</td><td>—</td><td>Equipo que se recupera solo</td><td>Desenchufar y verificar que vuelve solo.</td></tr>
+</tbody></table></div>
+
+<h3>Tecnología sugerida</h3>
+<div class="grid2">
+  <div class="card"><h4>Opción recomendada: web</h4>
+  <p>TypeScript + Vite, <b>MediaPipe Tasks Vision</b> (pose, malla facial, manos, segmentación) y <b>Three.js</b> para render, corriendo en Chromium en modo kiosco. Backend en <b>FastAPI</b> + PostgreSQL/SQLite, broker <b>Mosquitto</b> (MQTT), Docker Compose y túnel Cloudflare o Tailscale.</p>
+  <ul><li>Iteración rápida y fácil de probar por módulos.</li><li>El mismo código funciona en otro portátil o en un mini‑PC.</li><li>glTF es el formato nativo y sale directo de Blender.</li></ul></div>
+  <div class="card"><h4>Alternativa: Unity</h4>
+  <p>Unity como render (lo nombra la propuesta) con un proceso Python + MediaPipe que publica los mismos landmarks por WebSocket o UDP. El contrato de mensajes es idéntico, así que el cambio no afecta a los demás módulos.</p>
+  <ul><li>Mejor iluminación y animación 3D.</li><li>Compilaciones más pesadas e iteración más lenta.</li><li>Mantiene coherencia con el texto de la propuesta.</li></ul></div>
+</div>
+
+<h3>Contratos de ejemplo</h3>
+<p>Evento publicado en el bus por el módulo de visión y consumido por la interacción y la telemetría:</p>
+<pre class="code">{
+  "type": "gesture.select",          // catálogo en contracts/events.schema.json
+  "session": "b7f3c1e2",             // aleatorio por sesión, no identifica a la persona
+  "ts": 1791302400123,
+  "data": { "target": "exp.portal1741", "method": "dwell", "dwell_ms": 1200, "people": 2 }
+}</pre>
+<p>Manifiesto de un paquete de experiencia (lo produce el módulo ART y lo carga AR‑7):</p>
+<pre class="code">{
+  "id": "exp.portal1741",
+  "version": "0.3.0",
+  "title": { "es": "Portal 1741", "en": "Portal 1741" },
+  "layers": {
+    "background": ["bg/muralla_far.webp", "bg/muralla_mid.webp", "bg/humo_near.webp"],
+    "attachments": [
+      { "asset": "models/tricornio.glb", "anchor": "head",      "offset": [0, 0.11, 0] },
+      { "asset": "models/casaca.glb",    "anchor": "pose.torso", "rig": "mm-pose-33" }
+    ],
+    "effects": ["fx/humo_canon.json"]
+  },
+  "narration": { "es": "audio/narr_es.ogg", "en": "audio/narr_en.ogg", "subtitles": "audio/subs.json" },
+  "curation": { "reviewed_by": "pendiente", "sensitive": false },
+  "licenses": "LICENSES.csv"
+}</pre>
+<p>Estructura de repositorio (monorepo):</p>
+<pre class="code">magic-mirror/
+├─ contracts/        esquemas de eventos, manifiesto y API (fuente única de verdad)
+├─ mirror-client/    vis/  ar/  ux/  cap/  dat/   (cada carpeta con su demo)
+├─ experiences/      un paquete por experiencia + LICENSES.csv
+├─ art-source/       .blend, texturas fuente, referencias (no se despliega)
+├─ server/           api/  worker/  dashboards/  docker-compose.yml
+├─ firmware/         esp32/ (botón, LED, ToF, temperatura, ventiladores)
+├─ hardware/         planos, despiece, lista de compras
+├─ research/         instrumentos, protocolos, notebooks de análisis
+└─ docs/             este plan, guía de instalación y operación</pre>
+
+<h3>Flujo de la sesión</h3>
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> Atraccion
+  Atraccion --> Bienvenida: persona a menos de 2,5 m
+  Bienvenida --> Idioma
+  Idioma --> Experiencia
+  Experiencia --> Privacidad: quiere foto
+  Privacidad --> Cuenta: acepta
+  Privacidad --> Experiencia: no acepta
+  Cuenta --> Revision
+  Revision --> Cuenta: repetir
+  Revision --> QR: aceptar
+  QR --> Encuesta
+  Encuesta --> Despedida
+  Despedida --> Atraccion
+  Experiencia --> Atraccion: 20 s sin persona
+</pre>
+<p>Para seleccionar se usa un <b>cursor por permanencia</b>: la mano se posa 1,2 s sobre un botón grande. Es más fiable con público nuevo que reconocer gestos específicos. El botón físico arcade hace lo mismo y sirve de respaldo.</p>
+</section>
+
+<!-- 6 -->
+<section id="objetivos">
+<h2><span class="sec-num">06</span>Objetivos de desarrollo por módulo</h2>
+<p>Cada objetivo es una pieza que se puede trabajar y verificar por sí sola. No llevan fechas: el orden lo dan las dependencias. La columna “Hecho cuando” es el criterio para dar el objetivo por cumplido. Las cifras son metas iniciales que se ajustan después de medir.</p>
+
+<h3>REF · Referencias y contenido cultural</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">REF-1</td><td>Obtener referencias históricas por experiencia: planos y grabados coloniales (Archivo General de Indias vía PARES), Archivo Histórico de Cartagena, Biblioteca Nacional, Red Cultural del Banco de la República, Museo Histórico de Cartagena.</td><td>Ficha por referencia: fuente, fecha, descripción, licencia y uso permitido.</td><td>Al menos 3 referencias verificables por experiencia.</td><td class="dep">INV-6</td></tr>
+<tr><td class="id">REF-2</td><td>Crear un banco fotográfico propio: fachadas, balcones, piedra coralina, murallas, puertas y aldabas.</td><td>Set de fotos con luz difusa y carta de color, ordenado por escena.</td><td>Hay material usable como textura o fondo para cada escena.</td><td class="dep">—</td></tr>
+<tr><td class="id">REF-3</td><td>Llevar una matriz de licencias (Ley 23 de 1982).</td><td><code>LICENSES.csv</code> por paquete.</td><td>Ningún asset sin autor y licencia registrados.</td><td class="dep">REF-1</td></tr>
+<tr><td class="id">REF-4</td><td>Conseguir validación curatorial y definir la lista de temas sensibles.</td><td>Acta de revisión por docente o historiador (idealmente con el Instituto de Patrimonio y Cultura de Cartagena, IPCC).</td><td>Cada guion y cada representación marcada como revisada.</td><td class="dep">REF-5</td></tr>
+<tr><td class="id">REF-5</td><td>Escribir guiones narrativos ES/EN de 20 a 30 s: introducción, momento central y reflexión.</td><td>Guion por experiencia + subtítulos.</td><td>Se lee en voz alta en menos de 30 s y pasa REF-4.</td><td class="dep">REF-1</td></tr>
+<tr><td class="id">REF-6</td><td>Priorizar experiencias con datos de campo.</td><td>Ranking a partir de la prueba de tarjetas (INV-5).</td><td>Lista final de 3 a 4 experiencias para el piloto.</td><td class="dep">INV-5</td></tr>
+</tbody></table></div>
+
+<h3>ART · Pipeline de modelos 3D, 2D y audio</h3>
+<pre class="mermaid">
+flowchart LR
+  R[Referencias REF-1/2] --> G[Guion REF-5]
+  G --> C[Arte conceptual ART-2]
+  C --> M[Modelado ART-4/5]
+  M --> T[UV y texturas ART-6]
+  T --> RG[Rigging ART-7/8]
+  RG --> AN[Animación ART-8]
+  AN --> E[Exportación glTF ART-10]
+  E --> P[Paquete ART-12]
+  P --> Q[Prueba en el espejo]
+  Q -. ajustes .-> M
+  CU[Revisión curatorial REF-4] -.-> G
+</pre>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">ART-1</td><td>Definir la guía de estilo visual y el presupuesto técnico.</td><td>Documento con estilo (ilustrado / low-poly), paleta y límites: ≈ 15–30 mil triángulos por accesorio y texturas de 1024 px como meta inicial.</td><td>Todos los artistas trabajan con los mismos límites.</td><td class="dep">VIS-8</td></tr>
+<tr><td class="id">ART-2</td><td>Hacer arte conceptual de fondos, accesorios y mascota.</td><td>Bocetos 2D por experiencia.</td><td>Aprobados contra la guía y el guion.</td><td class="dep">ART-1, REF-5</td></tr>
+<tr><td class="id">ART-3</td><td>Construir fondos 2,5D en capas con paralaje.</td><td>3–4 capas WebP con alfa a 2160×3840 (vertical).</td><td>El paralaje se ve correcto al mover la cabeza en el espejo.</td><td class="dep">ART-2, REF-2</td></tr>
+<tr><td class="id">ART-4</td><td>Modelar accesorios rígidos (tricornio, sombrero, abanico, gafas de época) en Blender.</td><td><code>.blend</code> con topología limpia y pivote en el punto de anclaje.</td><td>Respeta el presupuesto y el pivote coincide con el ancla del contrato.</td><td class="dep">ART-2</td></tr>
+<tr><td class="id">ART-5</td><td>Modelar prendas de cuerpo (casaca, capa).</td><td>Malla ajustada a un maniquí de proporciones medias.</td><td>Sin intersecciones visibles en las poses de prueba.</td><td class="dep">ART-2</td></tr>
+<tr><td class="id">ART-6</td><td>Hacer UV y texturizado: horneado de detalle y materiales PBR simples.</td><td>Texturas base color / normal / ORM.</td><td>Se ve bien bajo la luz del sitio (fotos de REF-2 como referencia).</td><td class="dep">ART-4, ART-5</td></tr>
+<tr><td class="id">ART-7</td><td>Hacer el rigging de prendas con un esqueleto mínimo compatible con los 33 puntos de pose (cabeza, hombros, codos, muñecas, caderas, rodillas) y pesos de skinning.</td><td>Rig <code>mm-pose-33</code> con nombres de huesos según el contrato.</td><td>AR-4 mueve la prenda con landmarks grabados sin deformaciones graves.</td><td class="dep">ART-5</td></tr>
+<tr><td class="id">ART-8</td><td>Hacer el rigging y la animación de la mascota guía.</td><td>Clips nombrados: <code>idle</code>, <code>saludo</code>, <code>señalar</code>, <code>celebrar</code>.</td><td>Los clips se reproducen y se encadenan desde UX.</td><td class="dep">ART-2</td></tr>
+<tr><td class="id">ART-9</td><td>Crear efectos 2D: mariposas amarillas, confeti, humo de cañón.</td><td>Sprites + definición de partículas.</td><td>Mantiene los fps meta con 200 partículas.</td><td class="dep">ART-1</td></tr>
+<tr><td class="id">ART-10</td><td>Exportar a glTF 2.0 / GLB optimizado (Draco o meshopt, texturas KTX2 o WebP).</td><td>Archivos <code>.glb</code> validados.</td><td>Pasan glTF Validator y cargan en menos de 1 s en el portátil.</td><td class="dep">ART-6, ART-7</td></tr>
+<tr><td class="id">ART-11</td><td>Producir el audio: narración ES/EN, efectos y música con licencia, normalizados.</td><td>OGG + subtítulos JSON.</td><td>Se entiende a 2 m con el ruido medido en INV-4.</td><td class="dep">REF-5</td></tr>
+<tr><td class="id">ART-12</td><td>Empaquetar cada experiencia.</td><td>Carpeta con <code>manifest.json</code>, assets y licencias.</td><td>AR-7 la carga sin errores y REF-3 y REF-4 están completos.</td><td class="dep">ART-3…11</td></tr>
+</tbody></table></div>
+
+<h3>VIS · Visión por computador</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">VIS-1</td><td>Lograr captura de cámara estable: girada 90°, exposición y balance manuales (controles UVC).</td><td>Perfil de cámara guardado.</td><td>Sin parpadeo ni cambios de brillo al moverse.</td><td class="dep">HW-5</td></tr>
+<tr><td class="id">VIS-2</td><td>Grabar casos de prueba: una persona, grupos, contraluz, niños, sombreros, gafas, piel oscura y clara.</td><td>20–30 clips con sus landmarks.</td><td>AR y UX se pueden desarrollar sin cámara.</td><td class="dep">VIS-1</td></tr>
+<tr><td class="id">VIS-3</td><td>Detectar presencia y elegir la persona principal (la más cercana y centrada), con modo grupo de hasta 4.</td><td>Eventos <code>presence.*</code>.</td><td>Sin activaciones falsas por transeúntes al fondo.</td><td class="dep">VIS-2</td></tr>
+<tr><td class="id">VIS-4</td><td>Estimar pose de 33 puntos con suavizado (filtro One Euro).</td><td>Flujo de landmarks suavizados.</td><td>Temblor medido por debajo del umbral acordado en los clips.</td><td class="dep">VIS-2</td></tr>
+<tr><td class="id">VIS-5</td><td>Obtener malla facial y matriz de pose de cabeza.</td><td>Transformación 3D de la cabeza por cuadro.</td><td>El sombrero no “flota” al girar ±45°.</td><td class="dep">VIS-2</td></tr>
+<tr><td class="id">VIS-6</td><td>Implementar manos: cursor por permanencia y gestos básicos (palma abierta, pulgar arriba).</td><td>Eventos <code>gesture.*</code>.</td><td>9 de cada 10 usuarios seleccionan sin ayuda en la prueba.</td><td class="dep">VIS-2</td></tr>
+<tr><td class="id">VIS-7</td><td>Segmentar persona y fondo con bordes suavizados y estabilidad temporal.</td><td>Máscara por cuadro.</td><td>Bordes sin parpadeo en el pelo y los brazos de los clips.</td><td class="dep">VIS-2</td></tr>
+<tr><td class="id">VIS-8</td><td>Medir rendimiento en el portátil real: fps y latencia por modelo y combinaciones.</td><td>Tabla de benchmark.</td><td>Se sabe qué modelos pueden correr juntos a ≥ 24 fps.</td><td class="dep">HW-1</td></tr>
+</tbody></table></div>
+
+<h3>AR · Render y composición</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">AR-1</td><td>Crear la escena espejo: video volteado con cámara ortográfica alineada píxel a píxel en vertical.</td><td>Escena base.</td><td>Un punto dibujado en la nariz coincide con la nariz.</td><td class="dep">VIS-1</td></tr>
+<tr><td class="id">AR-2</td><td>Componer las 4 capas (Figura 1).</td><td>Compositor.</td><td>Persona dentro del fondo sin halos visibles.</td><td class="dep">AR-1, VIS-7</td></tr>
+<tr><td class="id">AR-3</td><td>Anclar accesorios rígidos a la cara y la pose.</td><td>Sistema de anclas.</td><td>Sigue al usuario sin retraso perceptible.</td><td class="dep">VIS-5, ART-4</td></tr>
+<tr><td class="id">AR-4</td><td>Hacer el retargeting de landmarks a huesos, con escala según la distancia entre hombros.</td><td>Controlador de rig.</td><td>La casaca sigue brazos y torso en los clips de prueba.</td><td class="dep">VIS-4, ART-7</td></tr>
+<tr><td class="id">AR-5</td><td>Resolver la oclusión: manos y pelo delante del accesorio.</td><td>Máscara de oclusión.</td><td>Una mano frente al sombrero lo tapa.</td><td class="dep">AR-3, VIS-7</td></tr>
+<tr><td class="id">AR-6</td><td>Integrar color y luz: ajustar tono de la persona al fondo y añadir una sombra simple.</td><td>Filtro de integración.</td><td>En una prueba A/B, los usuarios eligen la versión integrada.</td><td class="dep">AR-2</td></tr>
+<tr><td class="id">AR-7</td><td>Construir el cargador de paquetes: leer el manifiesto, precargar y liberar memoria.</td><td>Cargador.</td><td>Cambia de experiencia en menos de 1 s y sin fugas de memoria en 4 h.</td><td class="dep">ART-12</td></tr>
+<tr><td class="id">AR-8</td><td>Crear un sistema de partículas que reaccione a las manos.</td><td>Motor de efectos.</td><td>Las mariposas se posan en la mano detectada.</td><td class="dep">VIS-6, ART-9</td></tr>
+<tr><td class="id">AR-9</td><td>Implementar modo degradado: si los fps caen, apagar capas costosas.</td><td>Regla automática.</td><td>Nunca baja de 20 fps visibles.</td><td class="dep">VIS-8</td></tr>
+</tbody></table></div>
+
+<h3>UX · Interacción e interfaz</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">UX-1</td><td>Implementar la máquina de estados de la sesión.</td><td>Diagrama + código con tiempos de espera.</td><td>Se recorre completa con teclado y con gestos.</td><td class="dep">INV-6</td></tr>
+<tr><td class="id">UX-2</td><td>Crear el modo atracción con la silueta espejo del transeúnte (Looking Glass).</td><td>Pantalla de atracción.</td><td>La tasa “pasa → se detiene” supera la del video estático en una prueba A/B.</td><td class="dep">VIS-7</td></tr>
+<tr><td class="id">UX-3</td><td>Agregar selección de idioma ES/EN.</td><td>Textos externos en archivos de idioma.</td><td>Ningún texto queda escrito en el código.</td><td class="dep">UX-1</td></tr>
+<tr><td class="id">UX-4</td><td>Hacer el cursor por permanencia equivalente al botón arcade.</td><td>Dos vías de entrada, mismo resultado.</td><td>Todo el flujo se completa con cualquiera de las dos.</td><td class="dep">VIS-6, HW-7</td></tr>
+<tr><td class="id">UX-5</td><td>Mostrar aviso de privacidad y pedir consentimiento antes de la foto.</td><td>Pantalla legible en 10 s.</td><td>Revisada contra la Ley 1581 (sección 10).</td><td class="dep">INV-1</td></tr>
+<tr><td class="id">UX-6</td><td>Implementar cuenta regresiva, captura, revisión y repetir (máximo 2 veces).</td><td>Flujo de foto.</td><td>Foto en menos de 8 s desde que el usuario la pide.</td><td class="dep">CAP-1</td></tr>
+<tr><td class="id">UX-7</td><td>Incluir una micro-encuesta de 3 preguntas en el espejo.</td><td>Pantalla con escala de caras.</td><td>Se responde en menos de 15 s.</td><td class="dep">INV-7</td></tr>
+<tr><td class="id">UX-8</td><td>Escribir la guía de interfaz: tipografía, contraste, tamaño mínimo de objetivos y tiempos.</td><td>Documento + componentes.</td><td>Texto legible a 2,5 m y contraste AA.</td><td class="dep">ART-1</td></tr>
+</tbody></table></div>
+
+<h3>CAP · Captura y compartir</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">CAP-1</td><td>Componer la foto final con marco, lugar y hashtag.</td><td>JPG vertical 1080×1920.</td><td>Lista para historias de Instagram y TikTok sin recortar.</td><td class="dep">AR-2</td></tr>
+<tr><td class="id">CAP-2</td><td>Generar un clip corto o GIF de 3 s (opcional).</td><td>MP4 o GIF ligero.</td><td>Pesa menos de 4 MB.</td><td class="dep">CAP-1</td></tr>
+<tr><td class="id">CAP-3</td><td>Subir con reintentos, generar enlace firmado efímero y QR.</td><td>QR en pantalla.</td><td>El QR aparece en menos de 3 s con 4G normal y hay respaldo sin red.</td><td class="dep">SRV-1, SRV-4</td></tr>
+<tr><td class="id">CAP-4</td><td>Crear la página móvil sin app: ver y descargar la foto, “dónde está esto”, encuesta extendida.</td><td>Página web ligera.</td><td>Carga en menos de 2 s en un celular de gama media.</td><td class="dep">CAP-3, INV-7</td></tr>
+<tr><td class="id">CAP-5</td><td>Garantizar un borrado automático verificable.</td><td>Tarea programada + registro de borrado.</td><td>Ninguna foto supera 24 h, comprobado en el registro.</td><td class="dep">SRV-2</td></tr>
+</tbody></table></div>
+
+<h3>DAT · Telemetría</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">DAT-1</td><td>Definir el catálogo de eventos ligado a las variables de investigación.</td><td><code>events.schema.json</code> + tabla evento → variable.</td><td>Cada variable de la sección 10 tiene al menos un evento que la mide.</td><td class="dep">INV-7</td></tr>
+<tr><td class="id">DAT-2</td><td>Registrar eventos localmente con cola sin red y envío por lotes.</td><td>Registro persistente.</td><td>Desconectar 1 h no pierde eventos.</td><td class="dep">DAT-1</td></tr>
+<tr><td class="id">DAT-3</td><td>Contar el embudo de forma anónima: pasan, se detienen, interactúan.</td><td>Contadores sin imágenes.</td><td>Coincide ±10 % con el conteo manual de INV-2.</td><td class="dep">VIS-3</td></tr>
+<tr><td class="id">DAT-4</td><td>Montar un tablero con embudo, experiencias, tiempos y salud del equipo.</td><td>Tablero en Grafana o Metabase.</td><td>Muestra datos del día con menos de 5 min de retraso.</td><td class="dep">SRV-3</td></tr>
+<tr><td class="id">DAT-5</td><td>Exportar los datos para el análisis estadístico.</td><td>CSV + diccionario de datos.</td><td>Se abre en R, Python o SPSS sin limpieza manual.</td><td class="dep">SRV-3</td></tr>
+</tbody></table></div>
+
+<h3>SRV · Servidor</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">SRV-1</td><td>Construir la API: sesiones, fotos, eventos y encuestas.</td><td>FastAPI con documentación OpenAPI.</td><td>Pruebas automáticas de cada ruta en verde.</td><td class="dep">contratos</td></tr>
+<tr><td class="id">SRV-2</td><td>Guardar las fotos con caducidad.</td><td>Almacén en disco o MinIO.</td><td>Ver CAP-5.</td><td class="dep">SRV-1</td></tr>
+<tr><td class="id">SRV-3</td><td>Montar la base de datos.</td><td>PostgreSQL o SQLite con migraciones.</td><td>Respaldo diario restaurable.</td><td class="dep">SRV-1</td></tr>
+<tr><td class="id">SRV-4</td><td>Exponer el servidor de forma segura con túnel (sin abrir puertos; sirve con CGNAT), HTTPS y token por dispositivo.</td><td>Configuración de túnel.</td><td>Accesible desde 4G y rechaza peticiones sin token.</td><td class="dep">SRV-1</td></tr>
+<tr><td class="id">SRV-5</td><td>Hacer el despliegue reproducible.</td><td><code>docker-compose.yml</code>.</td><td>Se levanta desde cero en otra máquina con un comando.</td><td class="dep">SRV-1…3</td></tr>
+<tr><td class="id">SRV-6</td><td>Montar el worker de IA (retrato estilizado), opcional.</td><td>Cola de trabajos en GPU.</td><td>Entrega en menos de 2 min y borra la entrada al terminar.</td><td class="dep">SRV-2</td></tr>
+<tr><td class="id">SRV-7</td><td>Monitorear la salud del espejo: latido, temperatura, fps.</td><td>Alerta al celular del equipo.</td><td>Avisa si el espejo deja de reportar por 5 min.</td><td class="dep">DAT-4, HW-7</td></tr>
+</tbody></table></div>
+
+<h3>HW · Hardware e IoT</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">HW-1</td><td>Evaluar el portátil candidato.</td><td>Ficha técnica + resultado de VIS-8.</td><td>Decisión documentada en un ADR.</td><td class="dep">—</td></tr>
+<tr><td class="id">HW-2</td><td>Desarmar el portátil de forma segura: batería, disipación, bandeja y botón de encendido extendido.</td><td>Portátil montado en bandeja.</td><td>Funciona cerrado en el gabinete sin sobrecalentarse.</td><td class="dep">HW-1</td></tr>
+<tr><td class="id">HW-3</td><td>Configurar el arranque automático: BIOS en “encender al volver la energía”, sin suspensión.</td><td>Configuración documentada.</td><td>Tras un corte, vuelve solo al espejo.</td><td class="dep">HW-2, OPS-1</td></tr>
+<tr><td class="id">HW-4</td><td>Instalar la pantalla en vertical.</td><td>Soporte VESA + verificación del fabricante.</td><td>Prueba térmica de 4 h sin artefactos.</td><td class="dep">HW-8</td></tr>
+<tr><td class="id">HW-5</td><td>Montar la cámara: rígida, girada 90° e inclinación ajustable.</td><td>Soporte impreso en 3D o metálico.</td><td>Ver Figura 7: cuerpo completo desde ≈ 1,9 m.</td><td class="dep">HW-8</td></tr>
+<tr><td class="id">HW-6</td><td>Instalar iluminación frontal LED difusa y regulable.</td><td>Barras LED 5000–5600 K, CRI ≥ 90.</td><td>La segmentación mejora con contraluz (medido con VIS-2).</td><td class="dep">HW-7</td></tr>
+<tr><td class="id">HW-7</td><td>Programar el firmware del ESP32: botón, LEDs, sensor ToF, temperatura, ventiladores y MQTT.</td><td>Firmware en <code>firmware/esp32</code>.</td><td>Publica y obedece los tópicos del contrato.</td><td class="dep">contratos</td></tr>
+<tr><td class="id">HW-8</td><td>Diseñar el gabinete en CAD (FreeCAD o SketchUp) a partir de la sección 9.</td><td>Modelo 3D, despiece y lista de cortes.</td><td>Todas las piezas entran en el modelo con holguras.</td><td class="dep">HW-1</td></tr>
+<tr><td class="id">HW-9</td><td>Fabricar y dar acabado al gabinete.</td><td>Gabinete armado.</td><td>Estable con empuje lateral y con cierre de seguridad.</td><td class="dep">HW-8</td></tr>
+<tr><td class="id">HW-10</td><td>Gestionar la temperatura: entrada de aire abajo, salida arriba, filtros.</td><td>Registro de 4 h.</td><td>Temperatura interna menor a 40 °C con el ambiente del sitio.</td><td class="dep">HW-9, HW-7</td></tr>
+<tr><td class="id">HW-11</td><td>Organizar la energía: UPS, protección y cableado etiquetado.</td><td>Diagrama de conexiones (Figura 4).</td><td>Aguanta un corte de 5 min y se apaga ordenado.</td><td class="dep">HW-9</td></tr>
+<tr><td class="id">HW-12</td><td>Probar la conectividad en el sitio.</td><td>Medición de subida, latencia y estabilidad.</td><td>Subir una foto tarda menos de 3 s.</td><td class="dep">INV-4</td></tr>
+</tbody></table></div>
+
+<h3>OPS · Operación</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">OPS-1</td><td>Configurar modo kiosco: navegador a pantalla completa y autoarranque.</td><td>Script de arranque.</td><td>Ni el escritorio ni las notificaciones son visibles.</td><td class="dep">—</td></tr>
+<tr><td class="id">OPS-2</td><td>Añadir un vigilante que reinicie la app si se cuelga o pierde fps.</td><td>Servicio vigilante.</td><td>Matar el proceso se recupera en menos de 30 s.</td><td class="dep">OPS-1</td></tr>
+<tr><td class="id">OPS-3</td><td>Permitir actualización remota de app y contenido.</td><td>Comando o flujo de despliegue.</td><td>Se actualiza sin ir al sitio.</td><td class="dep">SRV-4</td></tr>
+<tr><td class="id">OPS-4</td><td>Escribir la guía de instalación y réplica (entregable de la tesis).</td><td>Documento con fotos.</td><td>Otra persona arma el espejo siguiendo solo la guía.</td><td class="dep">todo HW</td></tr>
+<tr><td class="id">OPS-5</td><td>Crear la lista de chequeo diaria.</td><td>Hoja de una página.</td><td>Se completa en menos de 5 min.</td><td class="dep">OPS-4</td></tr>
+</tbody></table></div>
+
+<h3>INV · Investigación con turistas</h3>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>Objetivo</th><th>Entregable</th><th>Hecho cuando</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td class="id">INV-1</td><td>Redactar el protocolo de investigación, el consentimiento informado y gestionar el aval ético si la universidad lo exige.</td><td>Protocolo + formatos.</td><td>Aprobado por el director o el comité.</td><td class="dep">—</td></tr>
+<tr><td class="id">INV-2</td><td>Diseñar la ficha de observación estructurada.</td><td>Formato digital (hoja de cálculo o formulario).</td><td>Dos observadores coinciden en más del 80 % en una prueba.</td><td class="dep">INV-1</td></tr>
+<tr><td class="id">INV-3</td><td>Escribir las guías de entrevista para turistas, comerciantes y guías, y expertos.</td><td>3 guías semiestructuradas.</td><td>Piloteadas con 2 personas cada una.</td><td class="dep">INV-1</td></tr>
+<tr><td class="id">INV-4</td><td>Hacer el mapeo sensorial del sitio: luz, ruido, temperatura, sombra y conectividad por franja horaria.</td><td>Mapa + tabla de mediciones.</td><td>Cubre mañana, tarde y noche, entre semana y fin de semana.</td><td class="dep">—</td></tr>
+<tr><td class="id">INV-5</td><td>Hacer una prueba de preferencia con tarjetas de experiencias.</td><td>Resultados de 30 a 50 personas.</td><td>Ranking claro (alimenta REF-6).</td><td class="dep">ART-2</td></tr>
+<tr><td class="id">INV-6</td><td>Sintetizar: personas, journey y requisitos MoSCoW.</td><td>Documento de requisitos (objetivo específico 1).</td><td>Cada requisito se rastrea a un hallazgo.</td><td class="dep">INV-2…5</td></tr>
+<tr><td class="id">INV-7</td><td>Preparar los instrumentos de evaluación: micro-encuesta, encuesta extendida (SUS, UEQ‑S, ítems UTAUT y de calidad de RA) en ES/EN.</td><td>Cuestionarios + matriz de operacionalización.</td><td>Piloteados y con tiempo medido (≤ 4 min).</td><td class="dep">INV-1</td></tr>
+<tr><td class="id">INV-8</td><td>Definir el protocolo de pruebas de usabilidad por hito de acoplamiento.</td><td>Tareas, métricas y guion para pensar en voz alta.</td><td>Se aplica a 5–8 usuarios en cada hito.</td><td class="dep">INV-7</td></tr>
+<tr><td class="id">INV-9</td><td>Hacer el estudio de campo con el espejo desplegado.</td><td>Datos de telemetría, encuestas, observación y entrevistas.</td><td>Muestra meta alcanzada (sección 10).</td><td class="dep">A5</td></tr>
+<tr><td class="id">INV-10</td><td>Hacer el análisis y el informe de validación.</td><td>Informe (entregable 3 de la tesis).</td><td>H1 y H2 contrastadas y limitaciones declaradas.</td><td class="dep">INV-9</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 7 -->
+<section id="acople">
+<h2><span class="sec-num">07</span>Hitos de acoplamiento</h2>
+<p>Así es como las piezas se unen. Cada hito suma módulos ya probados por separado y termina con una prueba corta con usuarios (INV-8). No dependen de fechas, sino de que estén cumplidos los objetivos que listan.</p>
+<div class="levels">
+  <div class="lv"><div class="n">A1</div><div><h4>Espejo en el escritorio</h4><p>VIS-1, VIS-4, VIS-7 + AR-1, AR-2 con un fondo (ART-3).</p><p class="dod">Hecho cuando: la persona aparece dentro de una escena histórica a ≥ 24 fps en el portátil, con webcam sobre la mesa.</p></div></div>
+  <div class="lv"><div class="n">A2</div><div><h4>Primera experiencia completa</h4><p>A1 + un accesorio (ART-4, ART-10, AR-3) + UX-1 a UX-6 + CAP-1.</p><p class="dod">Hecho cuando: un compañero que no conoce el proyecto llega, elige, se toma la foto y la ve, sin ayuda.</p></div></div>
+  <div class="lv"><div class="n">A3</div><div><h4>Foto en el celular</h4><p>A2 + SRV-1 a SRV-4 + CAP-3 a CAP-5 + DAT-1, DAT-2.</p><p class="dod">Hecho cuando: escanea el QR, descarga la foto por 4G, responde la encuesta y la foto desaparece a las 24 h.</p></div></div>
+  <div class="lv"><div class="n">A4</div><div><h4>Espejo en su gabinete</h4><p>A3 + HW-2 a HW-11 + OPS-1, OPS-2.</p><p class="dod">Hecho cuando: funciona 4 h seguidas en el gabinete y se recupera solo de un corte de energía.</p></div></div>
+  <div class="lv"><div class="n">A5</div><div><h4>Listo para campo</h4><p>A4 + experiencias priorizadas (REF-6) + DAT-3, DAT-4 + INV-7 + OPS-4, OPS-5.</p><p class="dod">Hecho cuando: el ensayo en el sitio pasa la lista de chequeo y el tablero muestra el embudo en vivo.</p></div></div>
+</div>
+</section>
+
+<!-- 8 -->
+<section id="hardware">
+<h2><span class="sec-num">08</span>Hardware: componentes y especificaciones</h2>
+<p>La configuración “sin inversión” reutiliza lo que ya tienen y deja como mejora lo que está en el presupuesto. Las especificaciones son mínimos recomendados que se confirman con VIS-8.</p>
+<div class="tbl"><table>
+<thead><tr><th>Componente</th><th>Especificación recomendada</th><th>Prototipo sin inversión</th><th>Mejora (presupuesto)</th></tr></thead>
+<tbody>
+<tr><td><b>Procesamiento</b></td><td>CPU de 4 núcleos y 8 hilos (Intel i5 de 8.ª gen o Ryzen 5 3000 en adelante), 8 GB de RAM (ideal 16), SSD, HDMI 2.0, USB 3.0. Ideal una GPU dedicada NVIDIA (GTX 1650 o superior) o una integrada con buen WebGL2/WebGPU.</td><td>Portátil desarmado (el HP Pavilion Gaming de la Tabla 4.1 es buen candidato).</td><td>Mini‑PC o Jetson Orin Nano. El contrato de software no cambia.</td></tr>
+<tr><td><b>Pantalla</b></td><td>50″ (43″ mínimo) en vertical, 1080p o 4K, ≥ 300 nits en interior, VESA 200×200 o 300×300, modo juego (baja latencia). Verificar que el fabricante permita uso vertical.</td><td>TV disponible en la sede o prestado.</td><td>TV 75″ + marco táctil IR (opción óptima) o tótem IP65 para exterior (≥ 1500 nits).</td></tr>
+<tr><td><b>Superficie</b></td><td>Lámina antirreflejo mate. <b>No usar vidrio espía</b> sobre la pantalla: su reflejo óptico depende del ojo de quien mira y no coincide con el video, lo que produce una imagen doble.</td><td>Lámina antirreflejo económica.</td><td>Protector 75″ del presupuesto.</td></tr>
+<tr><td><b>Cámara</b></td><td>1080p a 30 fps, FOV horizontal ≥ 70°, enfoque y exposición manuales (UVC). Montada <b>girada 90°</b> para que su eje largo quede vertical. Desactivar seguimiento automático (si la cámara se mueve, el espejo se rompe).</td><td>Webcam 1080p tipo Logitech C920.</td><td>OBSBOT o Logitech MX Brio con el seguimiento apagado.</td></tr>
+<tr><td><b>Iluminación</b></td><td>2 barras LED de 5000–5600 K, CRI ≥ 90, con difusor y regulables por PWM.</td><td>Tiras LED + difusor de acrílico opal.</td><td>Paneles LED de estudio.</td></tr>
+<tr><td><b>Microcontrolador</b></td><td>ESP32 con Wi‑Fi: botón, LEDs, sensor de distancia ToF (VL53L1X), temperatura (DS18B20) y 2 ventiladores con MOSFET.</td><td>ESP32 DevKit + protoboard.</td><td>PCB a la medida.</td></tr>
+<tr><td><b>Entrada física</b></td><td>Botón arcade iluminado de 60 mm, a 760 mm del piso (alcanzable de pie y en silla de ruedas).</td><td>Botón arcade genérico.</td><td>Marco táctil IR.</td></tr>
+<tr><td><b>Audio</b></td><td>Parlante de 5–10 W orientado al usuario; volumen fijado según INV-4.</td><td>Parlante USB.</td><td>Par de parlantes de instalación.</td></tr>
+<tr><td><b>Energía</b></td><td>UPS de 600–850 VA, multitoma con protección y fuente de 5 V / 3 A para ESP32 y LEDs.</td><td>Multitoma con protección (la UPS es lo primero que conviene conseguir).</td><td>UPS en línea.</td></tr>
+<tr><td><b>Conectividad</b></td><td>Router 4G LTE o Ethernet de la sede. Subida mínima ≈ 2 Mbps para fotos.</td><td>Celular como punto de acceso.</td><td>Router 4G dedicado con antena.</td></tr>
+<tr><td><b>Gabinete</b></td><td>MDF de 18 mm o triplex de 15 mm, puerta trasera con llave, base con lastre, rejillas con filtro. Corona inspirada en los balcones de madera del centro.</td><td>MDF pintado.</td><td>Madera con acabado y protección UV.</td></tr>
+</tbody></table></div>
+
+<div class="note"><strong>Sobre el portátil desarmado.</strong> Una batería de litio encerrada a más de 35 °C se puede hinchar. Lo más seguro es retirarla y usar la UPS; si se deja como respaldo, el ESP32 debe vigilar la temperatura interna. Activa en la BIOS “encender al volver la energía” (a veces aparece como <i>AC power recovery</i>) para que el equipo arranque solo después de un corte.</div>
+
+<figure>
+<svg class="dg" viewBox="0 0 1000 420" role="img" aria-label="Diagrama de conexiones: la corriente pasa por la UPS y la multitoma hacia el router, el portátil, el TV y una fuente de 5 V; el portátil recibe la cámara por USB, envía video al TV por HDMI, conversa con el ESP32 por MQTT y sale a internet por el router 4G; el ESP32 maneja botón, LEDs, sensor de distancia, temperatura y ventiladores.">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="f-ink"/></marker></defs>
+<rect x="20" y="30" width="100" height="44" rx="6" class="box"/><text x="70" y="56" text-anchor="middle" class="bx-t">Toma 110 V</text>
+<rect x="160" y="30" width="110" height="44" rx="6" class="box"/><text x="215" y="50" text-anchor="middle" class="bx-t">UPS</text><text x="215" y="66" text-anchor="middle" class="bx-s">600–850 VA</text>
+<rect x="310" y="30" width="140" height="44" rx="6" class="box"/><text x="380" y="50" text-anchor="middle" class="bx-t">Multitoma</text><text x="380" y="66" text-anchor="middle" class="bx-s">con protección</text>
+<line x1="120" y1="52" x2="159" y2="52" class="arr pwr" marker-end="url(#a3)"/>
+<line x1="270" y1="52" x2="309" y2="52" class="arr pwr" marker-end="url(#a3)"/>
+<polyline points="380,74 380,112" class="arr pwr"/>
+<line x1="210" y1="112" x2="795" y2="112" class="arr pwr"/>
+<line x1="210" y1="112" x2="210" y2="149" class="arr pwr" marker-end="url(#a3)"/>
+<line x1="350" y1="112" x2="350" y2="149" class="arr pwr" marker-end="url(#a3)"/>
+<line x1="570" y1="112" x2="570" y2="149" class="arr pwr" marker-end="url(#a3)"/>
+<line x1="795" y1="112" x2="795" y2="149" class="arr pwr" marker-end="url(#a3)"/>
+<text x="356" y="135" class="lbl">cargador</text>
+<rect x="20" y="150" width="110" height="44" rx="6" class="box"/><text x="75" y="170" text-anchor="middle" class="bx-t">Internet</text><text x="75" y="186" text-anchor="middle" class="bx-s">túnel → casa</text>
+<rect x="160" y="150" width="100" height="44" rx="6" class="box hw"/><text x="210" y="170" text-anchor="middle" class="bx-t">Router 4G</text><text x="210" y="186" text-anchor="middle" class="bx-s">o celular</text>
+<rect x="300" y="150" width="140" height="44" rx="6" class="box hl"/><text x="370" y="170" text-anchor="middle" class="bx-t">Portátil</text><text x="370" y="186" text-anchor="middle" class="bx-s">desarmado</text>
+<rect x="520" y="150" width="110" height="44" rx="6" class="box hw"/><text x="575" y="170" text-anchor="middle" class="bx-t">TV 50″</text><text x="575" y="186" text-anchor="middle" class="bx-s">vertical</text>
+<rect x="740" y="150" width="110" height="44" rx="6" class="box"/><text x="795" y="170" text-anchor="middle" class="bx-t">Fuente 5 V</text><text x="795" y="186" text-anchor="middle" class="bx-s">3 A</text>
+<line x1="131" y1="172" x2="159" y2="172" class="arr" marker-start="url(#a3)" marker-end="url(#a3)"/><text x="145" y="214" text-anchor="middle" class="lbl">4G</text>
+<line x1="261" y1="172" x2="299" y2="172" class="arr" marker-start="url(#a3)" marker-end="url(#a3)"/><text x="280" y="214" text-anchor="middle" class="lbl">Wi‑Fi</text>
+<line x1="440" y1="172" x2="519" y2="172" class="arr" marker-end="url(#a3)"/><text x="480" y="165" text-anchor="middle" class="lbl">HDMI</text>
+<rect x="160" y="280" width="100" height="44" rx="6" class="box hw"/><text x="210" y="306" text-anchor="middle" class="bx-t">Parlante</text>
+<rect x="300" y="280" width="140" height="44" rx="6" class="box hw"/><text x="370" y="300" text-anchor="middle" class="bx-t">Cámara</text><text x="370" y="316" text-anchor="middle" class="bx-s">girada 90°</text>
+<rect x="520" y="280" width="140" height="60" rx="6" class="box hl"/><text x="590" y="306" text-anchor="middle" class="bx-t">ESP32</text><text x="590" y="322" text-anchor="middle" class="bx-s">MQTT</text>
+<line x1="230" y1="280" x2="320" y2="195" class="arr" marker-end="url(#a3)"/><text x="245" y="245" class="lbl">audio</text>
+<line x1="370" y1="280" x2="370" y2="195" class="arr" marker-end="url(#a3)"/><text x="376" y="245" class="lbl">USB 3.0</text>
+<polyline points="560,280 560,232 410,232 410,195" class="arr" marker-start="url(#a3)" marker-end="url(#a3)"/><text x="470" y="226" class="lbl">MQTT / USB</text>
+<polyline points="795,194 795,252 620,252 620,279" class="arr pwr" marker-end="url(#a3)"/>
+<rect x="860" y="250" width="130" height="30" rx="6" class="box hw"/><text x="925" y="270" text-anchor="middle" class="bx-t">Botón arcade</text>
+<rect x="860" y="290" width="130" height="30" rx="6" class="box hw"/><text x="925" y="310" text-anchor="middle" class="bx-t">Barras LED</text>
+<rect x="860" y="330" width="130" height="30" rx="6" class="box hw"/><text x="925" y="350" text-anchor="middle" class="bx-t">Sensor ToF</text>
+<rect x="860" y="370" width="130" height="30" rx="6" class="box hw"/><text x="925" y="390" text-anchor="middle" class="bx-t">Temp. + ventiladores</text>
+<line x1="859" y1="265" x2="661" y2="292" class="arr" marker-end="url(#a3)"/><text x="760" y="270" text-anchor="middle" class="lbl">GPIO</text>
+<line x1="661" y1="304" x2="859" y2="305" class="arr" marker-end="url(#a3)"/><text x="760" y="298" text-anchor="middle" class="lbl">PWM / datos</text>
+<line x1="859" y1="345" x2="661" y2="318" class="arr" marker-end="url(#a3)"/><text x="760" y="346" text-anchor="middle" class="lbl">I²C</text>
+<line x1="661" y1="330" x2="859" y2="385" class="arr" marker-start="url(#a3)" marker-end="url(#a3)"/><text x="740" y="372" text-anchor="middle" class="lbl">1‑Wire · MOSFET</text>
+</svg>
+<div class="legend"><span><i></i>datos</span><span><i class="p"></i>energía</span></div>
+<figcaption><b>Figura 4.</b> Conexiones del prototipo. Todo cuelga de la UPS. El portátil es el único que habla con internet; el ESP32 concentra los periféricos sencillos y se comunica por MQTT (por Wi‑Fi o por USB serie).</figcaption>
+</figure>
+</section>
+
+<!-- 9 -->
+<section id="planos">
+<h2><span class="sec-num">09</span>Planos y vistas</h2>
+<p>Medidas pensadas para un TV de 50″ en vertical (≈ 623 × 1107 mm de área visible). Si el TV cambia, la regla es mantener la cámara a ≈ 1,95 m y el borde inferior de la imagen por debajo de las rodillas.</p>
+
+<figure>
+<svg class="dg" viewBox="-280 -20 1260 780" role="img" aria-label="Vista isométrica del espejo: gabinete vertical con pantalla de 50 pulgadas, cámara arriba, barras LED a los lados, repisa con botón y zona de interacción marcada en el piso a unos 2 metros."><defs><marker id="isoArr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="f-ink"/></marker></defs><g transform="matrix(0.14722,0.08500,-0.14722,0.08500,330.00000,420.00000)"><rect x="-200" y="1880" width="1200" height="1000" class="f-zone" /><rect x="-200" y="1880" width="1200" height="1000" class="ln dash fillnone" vector-effect="non-scaling-stroke"/><ellipse cx="320" cy="2380" rx="55" ry="120" class="f-accent"/><ellipse cx="480" cy="2380" rx="55" ry="120" class="f-accent"/></g><polygon class="f-side2 ln" points="441.9,488.0 391.8,516.9 391.8,499.9 441.9,471.0"/><polygon class="f-front2 ln" points="279.9,452.3 391.8,516.9 391.8,499.9 279.9,435.3"/><polygon class="f-top ln" points="330.0,406.4 441.9,471.0 391.8,499.9 279.9,435.3"/><polygon class="f-side ln" points="447.8,471.0 391.8,503.3 391.8,180.3 447.8,148.0"/><polygon class="f-front ln" points="274.1,435.3 391.8,503.3 391.8,180.3 274.1,112.3"/><polygon class="f-top ln" points="330.0,80.0 447.8,148.0 391.8,180.3 274.1,112.3"/><g transform="matrix(-0.14722,0.08500,0,0.17000,447.77945,488.00000)"><rect x="60" y="-1975" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="60" y="-260" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="105" y="-1975" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="105" y="-260" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="150" y="-1975" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="150" y="-260" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="195" y="-1975" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="195" y="-260" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="240" y="-1975" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="240" y="-260" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="285" y="-1975" width="28" height="60" rx="8" class="f-ink" opacity=".55"/><rect x="285" y="-260" width="28" height="60" rx="8" class="f-ink" opacity=".55"/></g><g transform="matrix(0.14722,0.08500,0,0.17000,274.05476,452.30000)"><rect x="78" y="-1900" width="644" height="1130" class="f-screen"/><rect x="88" y="-1890" width="624" height="1110" class="f-sky"/><rect x="88" y="-1350" width="624" height="570" class="f-wall"/><path d="M117,-780 L117,-1150 A75,75 0 0 1 267,-1150 L267,-780 Z" class="f-arch"/><path d="M325,-780 L325,-1150 A75,75 0 0 1 475,-1150 L475,-780 Z" class="f-arch"/><path d="M533,-780 L533,-1150 A75,75 0 0 1 683,-1150 L683,-780 Z" class="f-arch"/><path d="M330,-1540 Q400,-1565 470,-1540 L525,-1480 L545,-1090 L495,-1090 L482,-1300 L472,-780 L412,-780 L400,-1150 L388,-780 L328,-780 L318,-1300 L305,-1090 L255,-1090 L275,-1480 Z" class="f-accent"/><circle cx="400" cy="-1625" r="68" class="f-accent"/><path d="M305,-1668 Q400,-1640 495,-1668 L470,-1700 L400,-1770 L330,-1700 Z" class="f-hat"/><rect x="170" y="-1860" width="460" height="48" rx="24" class="f-ui"/><rect x="596" y="-900" width="100" height="100" class="f-white"/><rect x="606" y="-890" width="24" height="24" class="f-ink"/><rect x="656" y="-890" width="24" height="24" class="f-ink"/><rect x="606" y="-840" width="24" height="24" class="f-ink"/><rect x="636" y="-860" width="24" height="24" class="f-ink"/><rect x="666" y="-835" width="24" height="24" class="f-ink"/><rect x="352" y="-1972" width="96" height="44" rx="10" class="f-ink"/><circle cx="400" cy="-1950" r="14" class="f-teal"/><rect x="28" y="-1870" width="26" height="1070" rx="10" class="f-led"/><rect x="746" y="-1870" width="26" height="1070" rx="10" class="f-led"/><text x="400" y="-620" text-anchor="middle" class="iso-label">MAGIC MIRROR</text><circle cx="300" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="325" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="350" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="375" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="400" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="425" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="450" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="475" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="500" cy="-540" r="7" class="f-ink" opacity=".6"/><circle cx="300" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="325" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="350" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="375" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="400" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="425" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="450" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="475" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="500" cy="-515" r="7" class="f-ink" opacity=".6"/><circle cx="300" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="325" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="350" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="375" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="400" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="425" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="450" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="475" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="500" cy="-490" r="7" class="f-ink" opacity=".6"/><circle cx="300" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="325" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="350" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="375" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="400" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="425" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="450" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="475" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="500" cy="-465" r="7" class="f-ink" opacity=".6"/><circle cx="300" cy="-440" r="7" class="f-ink" opacity=".6"/><circle cx="325" cy="-440" r="7" class="f-ink" opacity=".6"/><circle cx="350" cy="-440" r="7" class="f-ink" opacity=".6"/><circle cx="375" cy="-440" r="7" class="f-ink" opacity=".6"/><circle cx="400" cy="-440" r="7" class="f-ink" opacity=".6"/><circle cx="425" cy="-440" r="7" class="f-ink" opacity=".6"/><circle cx="450" cy="-440" r="7" class="f-ink" opacity=".6"/><circle cx="475" cy="-440" r="7" class="f-ink" opacity=".6"/><circle cx="500" cy="-440" r="7" class="f-ink" opacity=".6"/></g><polygon class="f-side3 ln" points="455.1,148.0 391.8,184.5 391.8,175.2 455.1,138.6"/><polygon class="f-front3 ln" points="266.7,112.3 391.8,184.5 391.8,175.2 266.7,102.9"/><polygon class="f-top3 ln" points="330.0,66.4 455.1,138.6 391.8,175.2 266.7,102.9"/><polygon class="f-front3 ln" points="276.3,108.5 282.2,111.9 282.2,105.1 276.3,101.7"/><polygon class="f-front3 ln" points="289.5,116.1 295.4,119.5 295.4,112.7 289.5,109.3"/><polygon class="f-front3 ln" points="302.8,123.8 308.7,127.2 308.7,120.4 302.8,117.0"/><polygon class="f-front3 ln" points="316.0,131.4 321.9,134.8 321.9,128.0 316.0,124.6"/><polygon class="f-front3 ln" points="329.3,139.1 335.2,142.5 335.2,135.7 329.3,132.3"/><polygon class="f-front3 ln" points="342.5,146.7 348.4,150.1 348.4,143.3 342.5,139.9"/><polygon class="f-front3 ln" points="355.8,154.4 361.7,157.8 361.7,151.0 355.8,147.6"/><polygon class="f-front3 ln" points="369.0,162.0 374.9,165.4 374.9,158.6 369.0,155.2"/><polygon class="f-front3 ln" points="382.3,169.7 388.2,173.1 388.2,166.3 382.3,162.9"/><polygon class="f-side3 ln" points="455.1,131.8 391.8,168.4 391.8,164.1 455.1,127.6"/><polygon class="f-front3 ln" points="266.7,96.1 391.8,168.4 391.8,164.1 266.7,91.9"/><polygon class="f-top3 ln" points="330.0,55.3 455.1,127.6 391.8,164.1 266.7,91.9"/><polygon class="f-side ln" points="350.6,377.5 331.5,388.6 331.5,378.4 350.6,367.3"/><polygon class="f-front ln" points="296.1,368.1 331.5,388.6 331.5,378.4 296.1,357.9"/><polygon class="f-top ln" points="315.3,346.9 350.6,367.3 331.5,378.4 296.1,357.9"/><g transform="matrix(0.14722,0.08500,-0.14722,0.08500,330.00000,290.80000)"><circle cx="400" cy="445" r="42" class="f-ink"/></g><g transform="matrix(0.14722,0.08500,-0.14722,0.08500,330.00000,287.74000)"><circle cx="400" cy="445" r="38" class="f-accent"/></g><line x1="244.6" y1="435.3" x2="-49.8" y2="605.3" class="ln" marker-start="url(#isoArr)" marker-end="url(#isoArr)"/><text x="87.4" y="538.3" text-anchor="end" class="dim">≈ 2,0 m</text><polyline points="340.0,158.9 600.0,70 " class="thin"/><circle cx="340.0" cy="158.9" r="2.6" class="f-ink"/><text x="608" y="74" text-anchor="start">Cámara 1080p girada 90°</text><polyline points="423.5,151.0 600.0,22 " class="thin"/><circle cx="423.5" cy="151.0" r="2.6" class="f-ink"/><text x="608" y="26" text-anchor="start">Corona inspirada en balcón colonial</text><polyline points="378.9,223.8 600.0,140 " class="thin"/><circle cx="378.9" cy="223.8" r="2.6" class="f-ink"/><text x="608" y="144" text-anchor="start">Pantalla 50″ vertical + lámina antirreflejo</text><polyline points="418.3,175.2 600.0,210 " class="thin"/><circle cx="418.3" cy="175.2" r="2.6" class="f-ink"/><text x="608" y="214" text-anchor="start">Salida de aire caliente</text><polyline points="418.3,465.9 600.0,520 " class="thin"/><circle cx="418.3" cy="465.9" r="2.6" class="f-ink"/><text x="608" y="524" text-anchor="start">Entrada de aire filtrada</text><polyline points="415.4,494.8 600.0,580 " class="thin"/><circle cx="415.4" cy="494.8" r="2.6" class="f-ink"/><text x="608" y="584" text-anchor="start">Zócalo con lastre (antivuelco)</text><polyline points="278.2,199.7 40.0,150 " class="thin"/><circle cx="278.2" cy="199.7" r="2.6" class="f-ink"/><text x="32" y="154" text-anchor="end">Barra LED 5600 K difusa</text><polyline points="296.1,363.0 40.0,330 " class="thin"/><circle cx="296.1" cy="363.0" r="2.6" class="f-ink"/><text x="32" y="334" text-anchor="end">Repisa con botón arcade</text><polyline points="318.2,397.9 40.0,410 " class="thin"/><circle cx="318.2" cy="397.9" r="2.6" class="f-ink"/><text x="32" y="414" text-anchor="end">Parlante + rótulo</text><polyline points="-94.0,630.8 40.0,640 " class="thin"/><circle cx="-94.0" cy="630.8" r="2.6" class="f-ink"/><text x="32" y="644" text-anchor="end">Zona de interacción 1,5–2,5 m</text></svg>
+<figcaption><b>Figura 5.</b> Vista isométrica del espejo. La corona de madera recuerda los balcones del centro y lo diferencia de una pantalla publicitaria (contra la <i>display blindness</i>). Las huellas en el piso indican dónde pararse.</figcaption>
+</figure>
+
+<figure>
+<svg class="dg" viewBox="0 50 980 440" role="img" aria-label="Alzado frontal y lateral acotados en milímetros: gabinete de 800 por 2120 mm de alto y 380 de fondo, pantalla entre 780 y 1890 mm, cámara a 1950 mm, repisa a 760 mm."><defs><marker id="eArr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="f-ink"/></marker></defs><line x1="50" y1="400" x2="290.0" y2="400" class="ln"/><rect x="110.0" y="100.0" width="120.0" height="300.0" class="f-front ln"/><rect x="113.0" y="385.0" width="114.0" height="15.0" class="f-front2 ln"/><rect x="106.2" y="82.0" width="127.5" height="18.0" class="f-front3 ln"/><rect x="121.7" y="115.0" width="96.6" height="169.5" class="f-screen"/><rect x="123.2" y="116.5" width="93.6" height="166.5" class="f-sky"/><rect x="114.2" y="119.5" width="3.9" height="160.5" class="f-led"/><rect x="221.9" y="119.5" width="3.9" height="160.5" class="f-led"/><rect x="162.8" y="104.2" width="14.4" height="6.6" class="f-ink"/><rect x="152.0" y="286.0" width="36.0" height="9.0" class="f-front2 ln"/><circle cx="155.0" cy="319.0" r="1.1" class="f-ink"/><circle cx="158.8" cy="319.0" r="1.1" class="f-ink"/><circle cx="162.5" cy="319.0" r="1.1" class="f-ink"/><circle cx="166.2" cy="319.0" r="1.1" class="f-ink"/><circle cx="170.0" cy="319.0" r="1.1" class="f-ink"/><circle cx="173.8" cy="319.0" r="1.1" class="f-ink"/><circle cx="177.5" cy="319.0" r="1.1" class="f-ink"/><circle cx="181.2" cy="319.0" r="1.1" class="f-ink"/><circle cx="185.0" cy="319.0" r="1.1" class="f-ink"/><circle cx="155.0" cy="322.8" r="1.1" class="f-ink"/><circle cx="158.8" cy="322.8" r="1.1" class="f-ink"/><circle cx="162.5" cy="322.8" r="1.1" class="f-ink"/><circle cx="166.2" cy="322.8" r="1.1" class="f-ink"/><circle cx="170.0" cy="322.8" r="1.1" class="f-ink"/><circle cx="173.8" cy="322.8" r="1.1" class="f-ink"/><circle cx="177.5" cy="322.8" r="1.1" class="f-ink"/><circle cx="181.2" cy="322.8" r="1.1" class="f-ink"/><circle cx="185.0" cy="322.8" r="1.1" class="f-ink"/><circle cx="155.0" cy="326.5" r="1.1" class="f-ink"/><circle cx="158.8" cy="326.5" r="1.1" class="f-ink"/><circle cx="162.5" cy="326.5" r="1.1" class="f-ink"/><circle cx="166.2" cy="326.5" r="1.1" class="f-ink"/><circle cx="170.0" cy="326.5" r="1.1" class="f-ink"/><circle cx="173.8" cy="326.5" r="1.1" class="f-ink"/><circle cx="177.5" cy="326.5" r="1.1" class="f-ink"/><circle cx="181.2" cy="326.5" r="1.1" class="f-ink"/><circle cx="185.0" cy="326.5" r="1.1" class="f-ink"/><circle cx="155.0" cy="330.2" r="1.1" class="f-ink"/><circle cx="158.8" cy="330.2" r="1.1" class="f-ink"/><circle cx="162.5" cy="330.2" r="1.1" class="f-ink"/><circle cx="166.2" cy="330.2" r="1.1" class="f-ink"/><circle cx="170.0" cy="330.2" r="1.1" class="f-ink"/><circle cx="173.8" cy="330.2" r="1.1" class="f-ink"/><circle cx="177.5" cy="330.2" r="1.1" class="f-ink"/><circle cx="181.2" cy="330.2" r="1.1" class="f-ink"/><circle cx="185.0" cy="330.2" r="1.1" class="f-ink"/><circle cx="155.0" cy="334.0" r="1.1" class="f-ink"/><circle cx="158.8" cy="334.0" r="1.1" class="f-ink"/><circle cx="162.5" cy="334.0" r="1.1" class="f-ink"/><circle cx="166.2" cy="334.0" r="1.1" class="f-ink"/><circle cx="170.0" cy="334.0" r="1.1" class="f-ink"/><circle cx="173.8" cy="334.0" r="1.1" class="f-ink"/><circle cx="177.5" cy="334.0" r="1.1" class="f-ink"/><circle cx="181.2" cy="334.0" r="1.1" class="f-ink"/><circle cx="185.0" cy="334.0" r="1.1" class="f-ink"/><line x1="110.0" y1="414.0" x2="230.0" y2="414.0" class="thin" marker-start="url(#eArr)" marker-end="url(#eArr)"/><text x="170.0" y="427.0" text-anchor="middle" class="dim">800</text><line x1="80.0" y1="400.0" x2="80.0" y2="82.0" class="thin" marker-start="url(#eArr)" marker-end="url(#eArr)"/><text x="74.0" y="245.0" text-anchor="end" class="dim">2120</text><line x1="252.0" y1="400.0" x2="252.0" y2="283.0" class="thin" marker-start="url(#eArr)" marker-end="url(#eArr)"/><text x="258.0" y="345.5" text-anchor="start" class="dim">780</text><line x1="288.0" y1="400.0" x2="288.0" y2="116.5" class="thin" marker-start="url(#eArr)" marker-end="url(#eArr)"/><text x="294.0" y="262.2" text-anchor="start" class="dim">1890</text><line x1="324.0" y1="400.0" x2="324.0" y2="107.5" class="thin" marker-start="url(#eArr)" marker-end="url(#eArr)"/><text x="330.0" y="257.8" text-anchor="start" class="dim">1950 cámara</text><line x1="48.0" y1="400.0" x2="48.0" y2="286.0" class="thin" marker-start="url(#eArr)" marker-end="url(#eArr)"/><text x="42.0" y="347.0" text-anchor="end" class="dim">760</text><text x="170.0" y="446" text-anchor="middle" class="ttl">ALZADO FRONTAL</text><line x1="600" y1="400" x2="866.5" y2="400" class="ln"/><rect x="640.0" y="100.0" width="57.0" height="285.0" class="f-side ln"/><rect x="643.0" y="385.0" width="51.0" height="15.0" class="f-side2 ln"/><rect x="636.2" y="82.0" width="64.5" height="18.0" class="f-side3 ln"/><rect x="697.0" y="286.0" width="19.5" height="9.0" class="f-side ln"/><rect x="685.0" y="116.5" width="9.0" height="166.5" class="ln dash fillnone"/><rect x="646.0" y="238.0" width="37.5" height="4.5" class="ln dash fillnone"/><rect x="646.0" y="343.0" width="33.0" height="39.0" class="ln dash fillnone"/><rect x="646.0" y="166.0" width="24.0" height="9.0" class="ln dash fillnone"/><rect x="673.0" y="169.0" width="9.0" height="6.0" class="ln dash fillnone"/><line x1="646.0" y1="244.0" x2="683.5" y2="244.0" class="ln"/><line x1="689.5" y1="130.0" x2="626" y2="130.0" class="thin"/><text x="622" y="134.0" text-anchor="end" class="dim">TV 50″ (VESA)</text><line x1="664.0" y1="240.1" x2="626" y2="240.1" class="thin"/><text x="622" y="244.1" text-anchor="end" class="dim">repisa portátil</text><line x1="662.5" y1="362.5" x2="626" y2="362.5" class="thin"/><text x="622" y="366.5" text-anchor="end" class="dim">UPS 600–850 VA</text><line x1="658.0" y1="170.5" x2="626" y2="170.5" class="thin"/><text x="622" y="174.5" text-anchor="end" class="dim">router 4G · ESP32</text><line x1="649.0" y1="106.0" x2="626" y2="106.0" class="thin"/><text x="622" y="110.0" text-anchor="end" class="dim">ventilador 120 mm</text><line x1="649.0" y1="376.0" x2="626" y2="376.0" class="thin"/><text x="622" y="380.0" text-anchor="end" class="dim">ventilador 120 mm</text><rect x="697.0" y="103.8" width="6.0" height="7.5" class="f-ink"/><line x1="698.5" y1="107.5" x2="801.9" y2="125.7" class="thin dash"/><text x="806.5" y="130.0" class="dim">eje óptico −10°</text><line x1="640.0" y1="414.0" x2="697.0" y2="414.0" class="thin" marker-start="url(#eArr)" marker-end="url(#eArr)"/><text x="668.5" y="427.0" text-anchor="middle" class="dim">380</text><line x1="697.0" y1="309.0" x2="716.5" y2="309.0" class="thin" marker-start="url(#eArr)" marker-end="url(#eArr)"/><text x="706.8" y="323.0" text-anchor="middle" class="dim">130</text><text x="722.5" y="205.0" class="dim">frente →</text><text x="668.5" y="446" text-anchor="middle" class="ttl">ALZADO LATERAL · internos en línea discontinua</text><text x="668.5" y="464" text-anchor="middle" class="dim">cotas en mm</text></svg>
+<figcaption><b>Figura 6.</b> Alzados acotados en mm. El compartimiento técnico va detrás de la pantalla con puerta trasera con llave. El aire entra por abajo y sale por arriba.</figcaption>
+</figure>
+
+<figure>
+<svg class="dg" viewBox="0 0 920 380" role="img" aria-label="Planta y corte de la zona de uso: con la cámara girada 90 grados, el campo horizontal es de unos 43 grados y el vertical de unos 70; una persona de 1,75 m queda de cuerpo completo desde aproximadamente 1,9 m del espejo."><defs><marker id="zArr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="f-ink"/></marker></defs><text x="260" y="22" text-anchor="middle" class="ttl">PLANTA</text><polygon points="260.0,66.6 121.1,416.6 398.9,416.6" class="f-zone2"/><line x1="260.0" y1="66.6" x2="121.1" y2="416.6" class="thin dash"/><line x1="260.0" y1="66.6" x2="398.9" y2="416.6" class="thin dash"/><polygon points="218.3,171.6 301.7,171.6 329.5,241.6 190.5,241.6" class="f-zone ln"/><ellipse cx="253.7" cy="206.6" rx="3.5" ry="8" class="f-accent"/><ellipse cx="266.3" cy="206.6" rx="3.5" ry="8" class="f-accent"/><rect x="232.0" y="40.0" width="56.0" height="26.6" class="f-front ln"/><rect x="250.2" y="66.6" width="19.6" height="9.1" class="f-front ln"/><rect x="351.0" y="150.6" width="77.0" height="126.0" class="ln dash fillnone"/><text x="389.5" y="210.1" text-anchor="middle" class="dim">fila /</text><text x="389.5" y="223.1" text-anchor="middle" class="dim">acompañantes</text><line x1="78.0" y1="171.6" x2="99.0" y2="171.6" class="thin"/><text x="74.5" y="175.6" text-anchor="end" class="dim">1,5 m</text><line x1="78.0" y1="241.6" x2="99.0" y2="241.6" class="thin"/><text x="74.5" y="245.6" text-anchor="end" class="dim">2,5 m</text><line x1="78.0" y1="416.6" x2="99.0" y2="416.6" class="thin"/><text x="74.5" y="420.6" text-anchor="end" class="dim">5 m</text><text x="260" y="210.6" text-anchor="middle" class="dim strong">interacción</text><text x="260" y="339.6" text-anchor="middle" class="dim">atracción / “efecto vitrina”</text><text x="372.0" y="388.6" class="dim">FOV horizontal ≈ 43°</text><text x="372.0" y="401.6" class="dim">ancho útil a 2 m ≈ 1,6 m</text><text x="750" y="22" text-anchor="middle" class="ttl">CORTE LATERAL · CAMPO VISUAL VERTICAL</text><line x1="570" y1="330" x2="902.8" y2="330" class="ln"/><rect x="590.0" y="149.8" width="32.3" height="180.2" class="f-side ln"/><polygon points="623.1,164.2 877.0,44.8 902.8,44.8 902.8,330.0 787.7,330.0" class="f-zone2"/><line x1="623.1" y1="164.2" x2="877.0" y2="44.8" class="thin dash"/><line x1="623.1" y1="164.2" x2="787.7" y2="330.0" class="thin dash"/><circle cx="623.1" cy="164.2" r="3" class="f-teal"/><circle cx="792.3" cy="190.6" r="9.4" class="f-accent"/><line x1="792.3" y1="199.9" x2="792.3" y2="257.8" class="ln accent-stroke"/><line x1="792.3" y1="257.8" x2="786.3" y2="330.0" class="ln accent-stroke"/><line x1="792.3" y1="257.8" x2="798.3" y2="330.0" class="ln accent-stroke"/><line x1="792.3" y1="215.2" x2="780.3" y2="249.2" class="ln accent-stroke"/><text x="802.3" y="185.5" class="dim">1,75 m</text><line x1="622.3" y1="344" x2="792.3" y2="344" class="thin" marker-start="url(#zArr)" marker-end="url(#zArr)"/><text x="707.3" y="358" text-anchor="middle" class="dim">2,0 m</text><text x="781.7" y="324" text-anchor="end" class="dim">pies visibles desde ≈ 1,9 m</text><text x="631.1" y="154.2" class="dim">cámara a 1,95 m · −10° · FOV vertical ≈ 70°</text></svg>
+<figcaption><b>Figura 7.</b> Zona de uso. Con la webcam girada 90°, el campo vertical pasa a ≈ 70°: desde 1,95 m de altura e inclinada −10°, una persona de 1,75 m queda de cuerpo completo a partir de ≈ 1,9 m. A 2 m el ancho útil (≈ 1,6 m) alcanza para 2 o 3 personas. Hay que evitar ventanas o sol detrás de los usuarios, porque el contraluz arruina la segmentación.</figcaption>
+</figure>
+</section>
+
+<!-- 10 -->
+<section id="investigacion">
+<h2><span class="sec-num">10</span>Método para obtener información de los turistas</h2>
+<p>El método sigue el doble diamante de la propuesta. Hay dos momentos de investigación: <b>antes</b> de construir (entender sitio y visitantes) y <b>durante y después</b> (evaluar el espejo). Mezcla datos implícitos (lo que la gente hace, medido por el sistema) y explícitos (lo que la gente dice).</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Fase</th><th>Pregunta</th><th>Técnica</th><th>Muestra orientativa</th><th>Produce</th></tr></thead>
+<tbody>
+<tr><td class="id">Descubrir</td><td>¿Quién pasa, cuándo y en qué condiciones?</td><td>Observación estructurada (conteos de 15 min por franja), mapeo sensorial.</td><td>3 días, incluido un fin de semana.</td><td>Flujo por hora, luz, ruido, conectividad (INV-2, INV-4).</td></tr>
+<tr><td class="id">Descubrir</td><td>¿Qué esperan y qué les interesa de la historia local?</td><td>Entrevistas semiestructuradas.</td><td>8–12 turistas, 3–5 comerciantes o guías, 2 expertos.</td><td>Hallazgos cualitativos (INV-3).</td></tr>
+<tr><td class="id">Descubrir</td><td>¿Qué experiencias prefieren?</td><td>Prueba de preferencia con tarjetas ilustradas.</td><td>30–50 personas.</td><td>Ranking de experiencias (INV-5).</td></tr>
+<tr><td class="id">Definir</td><td>¿Para quién diseñamos?</td><td>Mapa de afinidad, personas, journey, MoSCoW.</td><td>—</td><td>Requisitos priorizados (INV-6).</td></tr>
+<tr><td class="id">Desarrollar</td><td>¿Se entiende y se usa sin ayuda?</td><td>Pruebas de usabilidad pensando en voz alta; Mago de Oz para gestos antes de programarlos.</td><td>5–8 usuarios por hito.</td><td>Errores, tiempos, SUS por iteración (INV-8).</td></tr>
+<tr><td class="id">Entregar</td><td>¿Se cumplen H1 y H2? ¿Qué impacto tiene?</td><td>Telemetría + micro-encuesta + encuesta extendida + observación + entrevistas breves al salir.</td><td>Meta: ≥ 100 encuestas extendidas completas.</td><td>Informe de validación (INV-9, INV-10).</td></tr>
+</tbody></table></div>
+
+<h3>Embudo de audiencia: qué se mide y con qué</h3>
+<p>Las barras son ilustrativas, no datos. Muestran que cada etapa pierde gente y que cada pérdida se mide con un instrumento distinto.</p>
+<div class="funnel">
+  <div class="frow"><b>Pasan</b><div class="bar t" style="width:100%"></div><span>Conteo de transeúntes <small>DAT-3 + conteo manual INV-2</small></span></div>
+  <div class="frow"><b>Notan / se detienen</b><div class="bar t" style="width:62%"></div><span>Tasa de detención, efecto panal <small>DAT-3 + observación</small></span></div>
+  <div class="frow"><b>Interactúan</b><div class="bar" style="width:40%"></div><span>Sesiones, tiempo hasta primera selección <small>DAT-1 · eventos UX</small></span></div>
+  <div class="frow"><b>Toman foto</b><div class="bar" style="width:28%"></div><span>Fotos, experiencia elegida, repeticiones <small>DAT-1 · eventos CAP</small></span></div>
+  <div class="frow"><b>Escanean QR</b><div class="bar" style="width:18%"></div><span>Aperturas del enlace: indicador de intención de compartir <small>SRV-1</small></span></div>
+  <div class="frow"><b>Responden encuesta</b><div class="bar" style="width:10%"></div><span>Micro-encuesta (todos) y extendida (voluntaria) <small>UX-7 · CAP-4</small></span></div>
+</div>
+
+<h3>Operacionalización de las variables de la propuesta</h3>
+<div class="tbl"><table>
+<thead><tr><th>Variable (§7.1.6)</th><th>Medida explícita</th><th>Medida implícita</th><th>Hipótesis</th></tr></thead>
+<tbody>
+<tr><td><b>VI1</b> Calidad de la información de RA</td><td>3–4 ítems Likert de 5 puntos: credibilidad histórica, “aprendí algo nuevo de Cartagena”, “los elementos se veían bien sobre mí”.</td><td>fps, % de cuadros con pose válida, temblor del anclaje (calidad técnica objetiva).</td><td>H1</td></tr>
+<tr><td><b>VI2</b> Facilidad de uso</td><td>SUS (10 ítems, versión en español); en el espejo, 1 ítem tipo UMUX‑Lite.</td><td>Tiempo hasta la primera selección, reintentos, abandonos por estado.</td><td>H2</td></tr>
+<tr><td><b>VD1</b> Satisfacción</td><td>Ítem global + UEQ‑S (8 ítems: calidad pragmática y hedónica).</td><td>Duración de sesión, experiencias probadas por sesión.</td><td>H1</td></tr>
+<tr><td><b>VD2</b> Intención de uso</td><td>Ítems de intención de uso de UTAUT (Venkatesh et al., 2003) + “¿lo recomendarías?”.</td><td>Escaneo del QR y descarga de la foto (indicador de conducta).</td><td>H2</td></tr>
+</tbody></table></div>
+
+<div class="grid2">
+  <div class="card"><h4>Micro-encuesta en el espejo (todos)</h4>
+  <ul><li>¿Qué tanto te gustó? (5 caras)</li><li>¿Fue fácil de usar? (5 caras)</li><li>¿Aprendiste algo de Cartagena? (sí / un poco / no)</li></ul>
+  <p>Se responde con el cursor de la mano o con el botón en menos de 15 s.</p></div>
+  <div class="card"><h4>Encuesta extendida (en el celular, voluntaria)</h4>
+  <ul><li>Filtro: mayor de 18 años + consentimiento.</li><li>Perfil mínimo: rango de edad, procedencia, tipo de visitante, solo o en grupo.</li><li>SUS, UEQ‑S, ítems de calidad de RA, ítems UTAUT y una pregunta abierta.</li></ul>
+  <p>Va en la misma página donde se descarga la foto. La foto se entrega igual aunque no se responda, para no condicionar las respuestas.</p></div>
+</div>
+
+<h3>Tamaño de muestra y análisis</h3>
+<p>Para una regresión con 2 predictores, efecto mediano (f² = 0,15), α = 0,05 y potencia 0,80, G*Power da aproximadamente <b>68 casos</b>. Se recomienda una meta de <b>≥ 100 encuestas completas</b> para cubrir descartes y permitir PLS‑SEM. Confirma el cálculo en G*Power antes de fijarlo en la tesis. El muestreo es no probabilístico por intercepción y debe declararse como limitación.</p>
+<ul>
+  <li><b>Fiabilidad:</b> alfa de Cronbach por escala.</li>
+  <li><b>H1 y H2:</b> correlación de Spearman y regresión lineal; PLS‑SEM si la muestra lo permite.</li>
+  <li><b>Embudo:</b> tasas de conversión por franja horaria y por experiencia.</li>
+  <li><b>Cualitativo:</b> análisis temático (Braun &amp; Clarke, 2006) de entrevistas y respuestas abiertas.</li>
+  <li><b>Sesgos a controlar:</b> efecto novedad (comparar los primeros días con los últimos), presencia de observadores (efecto Hawthorne), deseabilidad social (encuesta anónima y voluntaria).</li>
+</ul>
+
+<h3>Ética y datos personales</h3>
+<ul>
+  <li>Aviso de privacidad visible junto al espejo: responsable, finalidad, derechos y contacto (Ley 1581 de 2012).</li>
+  <li>Detección, nunca reconocimiento facial. El video y los landmarks no salen de la memoria del portátil.</li>
+  <li>Menores de edad: pueden usar el espejo acompañados, pero no responden encuestas ni se les capturan datos de investigación (artículo 7 de la Ley 1581).</li>
+  <li>Consultar si el comité de ética de la Facultad debe avalar el protocolo (INV-1).</li>
+  <li>Si el sitio final es una plaza pública, el permiso de uso del espacio corresponde a la Alcaldía y al IPCC. En la sede Piedra de Bolívar basta el permiso interno.</li>
+</ul>
+</section>
+
+<!-- 11 -->
+<section id="aplicabilidad">
+<h2><span class="sec-num">11</span>Aplicabilidad</h2>
+<p>Como el motor y el contenido están separados, el mismo espejo sirve en otros contextos cambiando solo los paquetes de experiencia.</p>
+<div class="grid2">
+  <div class="card"><h4>Patrimonio y museos</h4><p>Castillo de San Felipe, Museo Naval, Palacio de la Inquisición (con curaduría estricta), Claustro de La Merced.</p></div>
+  <div class="card"><h4>Eventos y festivales</h4><p>Hay Festival, Festival de Música, FICCI, Fiestas de la Independencia del 11 de noviembre. Es el mercado de las <i>sharing box</i> que cita la propuesta.</p></div>
+  <div class="card"><h4>Puntos de llegada</h4><p>Terminal de cruceros y aeropuerto Rafael Núñez: visitantes con poco tiempo, ideal para una experiencia corta con enlace a lugares reales.</p></div>
+  <div class="card"><h4>Comercio cultural</h4><p>Probador virtual de artesanías y moda típica (Las Bóvedas). Queda fuera del piloto y sería una extensión natural después.</p></div>
+  <div class="card"><h4>Educación</h4><p>Visitas escolares: la narración y las preguntas convierten el espejo en una clase corta de historia local.</p></div>
+  <div class="card"><h4>Otras ciudades</h4><p>Mompox, Santa Marta o Villa de Leyva: se cambian los paquetes y se mantiene todo lo demás.</p></div>
+</div>
+</section>
+
+<!-- 12 -->
+<section id="agentes">
+<h2><span class="sec-num">12</span>Agentes de trabajo</h2>
+<p>Propuesta para repartir el trabajo entre agentes, ya sean personas o subagentes de IA, cada uno con un frente claro. Todos comparten la misma fuente de verdad: la carpeta <code>contracts/</code> y este documento. Cuando quieras, puedo lanzar cualquiera de estos como subagente con su encargo.</p>
+<div class="tbl"><table>
+<thead><tr><th>Agente</th><th>Misión</th><th>Objetivos</th><th>Recibe</th><th>Entrega</th></tr></thead>
+<tbody>
+<tr><td><b>Investigación</b></td><td>Diseñar y aplicar el método con turistas; analizar resultados.</td><td class="dep">INV-*</td><td>Propuesta, sitio</td><td>Instrumentos, requisitos, informe de validación</td></tr>
+<tr><td><b>Curaduría y referencias</b></td><td>Obtener referencias, guiones y licencias; coordinar la revisión histórica.</td><td class="dep">REF-*</td><td>Ranking INV-5</td><td>Fichas, guiones, matriz de licencias</td></tr>
+<tr><td><b>Arte 3D/2D</b></td><td>Modelado, texturas, rigging, animación, fondos, efectos y audio.</td><td class="dep">ART-*</td><td>Guiones, guía de estilo</td><td>Paquetes de experiencia</td></tr>
+<tr><td><b>Visión y AR</b></td><td>Percepción y composición en tiempo real.</td><td class="dep">VIS-*, AR-*</td><td>Clips de prueba, paquetes</td><td>Motor del espejo</td></tr>
+<tr><td><b>Experiencia de usuario</b></td><td>Flujo, interfaz, accesibilidad y pruebas de usabilidad.</td><td class="dep">UX-*</td><td>Personas, journey</td><td>Interfaz y máquina de estados</td></tr>
+<tr><td><b>Backend y datos</b></td><td>Servidor, fotos efímeras, telemetría y tablero.</td><td class="dep">SRV-*, CAP-*, DAT-*</td><td>Contratos</td><td>API, tablero, exportaciones</td></tr>
+<tr><td><b>Hardware e IoT</b></td><td>Gabinete, energía, térmica, ESP32, montaje.</td><td class="dep">HW-*</td><td>Planos (sección 9)</td><td>Espejo físico</td></tr>
+<tr><td><b>Integración y operación</b></td><td>Cuidar los contratos, ejecutar los hitos A1–A5, modo kiosco.</td><td class="dep">OPS-*, A1–A5</td><td>Todos los módulos</td><td>Sistema acoplado y guía de réplica</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 13 -->
+<section id="riesgos">
+<h2><span class="sec-num">13</span>Riesgos</h2>
+<div class="tbl"><table>
+<thead><tr><th>Riesgo</th><th>Efecto</th><th>Mitigación</th><th>Objetivos</th></tr></thead>
+<tbody>
+<tr><td>El portátil no alcanza los fps con todos los modelos.</td><td>Espejo lento, mala experiencia.</td><td>Medir pronto, usar modo degradado y limitar modelos simultáneos.</td><td class="dep">VIS-8, AR-9</td></tr>
+<tr><td>Contraluz o sol directo.</td><td>Segmentación pobre, pantalla ilegible.</td><td>Ubicar el espejo según el mapeo sensorial y usar LED frontales.</td><td class="dep">INV-4, HW-6</td></tr>
+<tr><td>Calor y humedad de Cartagena.</td><td>Cuelgues, daño de batería.</td><td>Ventilación forzada, sin batería, monitoreo de temperatura.</td><td class="dep">HW-10</td></tr>
+<tr><td>Internet inestable.</td><td>QR que no carga.</td><td>Arquitectura híbrida, cola sin red, foto visible en pantalla.</td><td class="dep">DAT-2, CAP-3</td></tr>
+<tr><td>Contenido culturalmente ofensivo.</td><td>Rechazo, daño reputacional.</td><td>Revisión curatorial y lista de temas sensibles.</td><td class="dep">REF-4</td></tr>
+<tr><td>Quejas de privacidad.</td><td>Suspensión del piloto.</td><td>Aviso visible, consentimiento, borrado a las 24 h verificable.</td><td class="dep">UX-5, CAP-5</td></tr>
+<tr><td>Muestra insuficiente de encuestas.</td><td>H1 y H2 sin potencia estadística.</td><td>Encuesta corta, en la página de la foto, y más días de campo.</td><td class="dep">INV-7, INV-9</td></tr>
+<tr><td>Robo o daño del equipo.</td><td>Pérdida del prototipo.</td><td>Puerta con llave, base con lastre, sitio vigilado (sede universitaria).</td><td class="dep">HW-9</td></tr>
+<tr><td>El TV no admite uso vertical.</td><td>Sobrecalentamiento, pérdida de garantía.</td><td>Verificar el manual y hacer la prueba térmica.</td><td class="dep">HW-4</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 14 -->
+<section id="preguntas">
+<h2><span class="sec-num">14</span>Preguntas abiertas para ustedes</h2>
+<ol class="q">
+  <li>¿Qué portátil se va a desarmar (modelo, CPU, GPU, RAM)? Define si el motor web basta o si conviene repartir modelos.</li>
+  <li>¿Qué tiene el servidor de casa (GPU y VRAM, RAM) y cuánta subida tiene la conexión? Define si el retrato con IA es viable.</li>
+  <li>¿Qué pantalla hay disponible ya, y de qué tamaño?</li>
+  <li>¿El sitio piloto sigue siendo la sede Piedra de Bolívar? ¿Interior o exterior, con sol directo o con sombra?</li>
+  <li>¿El director exige Unity o se puede justificar el motor web?</li>
+  <li>¿Cómo se reparten los frentes entre los dos autores?</li>
+  <li>¿Hay contacto con algún historiador, docente de patrimonio o con el IPCC para la revisión curatorial?</li>
+  <li>¿La Facultad pide aval del comité de ética para encuestas a turistas?</li>
+</ol>
+</section>
+</main>
+</div>

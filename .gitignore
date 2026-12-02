@@ -1,0 +1,40 @@
+# --- Unity (kiosk-unity) ---
+kiosk-unity/[Ll]ibrary/
+kiosk-unity/[Tt]emp/
+kiosk-unity/[Oo]bj/
+kiosk-unity/[Bb]uild/
+kiosk-unity/[Bb]uilds/
+kiosk-unity/[Ll]ogs/
+kiosk-unity/[Uu]ser[Ss]ettings/
+kiosk-unity/[Mm]emoryCaptures/
+kiosk-unity/[Rr]ecordings/
+kiosk-unity/*.csproj
+kiosk-unity/*.sln
+kiosk-unity/*.slnx
+kiosk-unity/*.unityproj
+kiosk-unity/*.user
+kiosk-unity/*.pidb
+kiosk-unity/*.booproj
+kiosk-unity/*.svd
+kiosk-unity/*.pdb
+kiosk-unity/*.mdb
+kiosk-unity/*.opendb
+kiosk-unity/*.VC.db
+kiosk-unity/.vs/
+kiosk-unity/.vscode/
+kiosk-unity/.idea/
+kiosk-unity/sysinfo.txt
+kiosk-unity/crashlytics-build.properties
+kiosk-unity/Assets/StreamingAssets/aa*
+
+# --- Python (vision-node) ---
+vision-node/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- Varios ---
+.DS_Store
+Thumbs.db
+*.log
+dist/

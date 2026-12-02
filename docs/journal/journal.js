@@ -1,0 +1,66 @@
+window.__journal({
+  updated: "2026-12-02 · C1 y C2 funcionando en el Pavilion",
+  milestones: [
+    { id: "C1", title: "Entorno Unity y cámara", items: [
+      { t: "Repositorio git + LFS", s: "d" },
+      { t: "Journal en docs/journal", s: "d" },
+      { t: "Proyecto Unity 6.3 creado (URP 17.3, Input System 1.20)", s: "d" },
+      { t: "MCP for Unity 10.3 instalado en el proyecto", s: "d" },
+      { t: "Conectar MCP a Claude Code (requiere abrir el editor una vez)", s: "w" },
+      { t: "Escena vertical 1080×1920 con cámara espejada", s: "d" },
+      { t: "Perfil de pantalla 75″ + franja de alcance (F3)", s: "d" },
+      { t: "Build Windows", s: "d" },
+      { t: "Build Linux (para el HP)", s: "w" },
+      { t: "Probar con la webcam real", s: "" }
+    ]},
+    { id: "C2", title: "Visión conectada (base N3)", items: [
+      { t: "vision-node: recibe JPEG por UDP y devuelve pose", s: "d" },
+      { t: "Cliente Unity: envío de cuadros y recepción", s: "d" },
+      { t: "Descubrimiento automático del nodo", s: "d" },
+      { t: "Esqueleto y manos dibujados sobre la cámara", s: "d" },
+      { t: "Presencia y zonas de distancia", s: "d" },
+      { t: "HUD: fps, latencia, estado de la visión", s: "d" },
+      { t: "Bajar latencia (hoy ~120 ms de captura a resultado)", s: "" }
+    ]},
+    { id: "C3", title: "Esqueleto de la sesión (P1)", items: [
+      { t: "Máquina de estados S0–S10 en gris", s: "" },
+      { t: "Intenciones: toque, teclado, operador, visión", s: "" },
+      { t: "Panel “Mago de Oz” web (puerto 8090)", s: "" },
+      { t: "Escalador gráfico v0 (perillas + presets)", s: "" }
+    ]},
+    { id: "C4", title: "Diferenciadores I", items: [
+      { t: "Marco animado de Cartagena", s: "" },
+      { t: "Compañero 3D low-poly entra caminando y se para junto a ti", s: "" },
+      { t: "Caricia: mano sobre su cabeza → animación distinta", s: "" },
+      { t: "Se prepara y posa para la foto", s: "" }
+    ]},
+    { id: "C5", title: "Diferenciadores II", items: [
+      { t: "Vestimenta 2D anclada y deformada con los puntos del cuerpo", s: "" },
+      { t: "Storytelling: subtítulos completos en panel lateral + voz", s: "" },
+      { t: "Entorno que avanza hacia la cámara y se abre a los lados", s: "" }
+    ]},
+    { id: "C6", title: "Ambiente y diseño (P2)", items: [
+      { t: "Tema visual a partir de tus bocetos", s: "" },
+      { t: "Audio ambiente, voz, transiciones", s: "" },
+      { t: "Barrido de rendimiento en el HP (por SSH)", s: "" }
+    ]}
+  ],
+  entries: [
+    { date: "2026-12-02", title: "Kiosco y nodo de visión hablando por la red", tags: ["C1", "C2"],
+      body: "<p>El kiosco Unity toma la imagen, la reduce a 320×568 en la GPU, la comprime a JPEG en otro hilo (~4 ms) y la envía por UDP. El nodo responde con 33 puntos de pose, distancia y zona. El kiosco encontró el nodo solo por difusión y recibió los eventos <code>presence.enter</code> y <code>zone.pose</code>.</p><p>Medido en el Pavilion: 30 fps del kiosco, ~15 resultados/s, modelo ~28 ms, 1,2 KB por resultado. La latencia de captura a resultado es ~120 ms, sobre todo por la lectura asíncrona de la GPU (2–3 cuadros); queda como tarea para bajarla.</p><p>Captura: imagen de prueba usada como cámara, con la franja de alcance del TV de 75″ (F3) y el esqueleto encima.</p>",
+      shots: ["shots/c1-kiosco-pose.png", "shots/c1-cuadro-enviado.jpg"] },
+    { date: "2026-12-02", title: "Corrección: imagen enviada al nodo de cabeza", tags: ["C2", "bug"],
+      body: "<p>El primer cuadro enviado llegaba volteado verticalmente, y el esqueleto quedaba mal ubicado. Causa: en Direct3D la lectura de la GPU ya viene de arriba hacia abajo y en OpenGL no. Ahora el volteo depende de <code>SystemInfo.graphicsUVStartsAtTop</code>. En el HP (OpenGL) se verificará con <code>-mmDump</code>.</p>", shots: [] },
+    { date: "2026-12-02", title: "Proyecto Unity y paquetes", tags: ["C1"],
+      body: "<p>Unity 6.3 LTS (6000.3.29f1). Paquetes: URP 17.3, Input System 1.20.1, uGUI 2.0, glTFast 6.21, Newtonsoft JSON, Test Framework y MCP for Unity 10.3.0. URP recortado (sin HDR, MSAA ni sombras). Linux con OpenGL Core y Vulkan.</p>", shots: [] },
+    { date: "2026-12-02", title: "Arranque: repositorio y journal", tags: ["C1"],
+      body: "<p>Repositorio git local con LFS para binarios. Este journal se recarga solo cada 10 s.</p>", shots: [] }
+  ],
+  changes: [
+    { date: "2026-12-02", text: "Perfil de TV por defecto: <b>75″</b> (según el presupuesto de la propuesta)." },
+    { date: "2026-12-02", text: "N2 cambia de “espejo enmarcado” a <b>marco animado de Cartagena</b>." },
+    { date: "2026-12-02", text: "Nuevos diferenciadores: compañero 3D interactivo, vestimenta anclada al cuerpo, storytelling con subtítulos laterales y entorno que viaja hacia la cámara (plan v0.4)." },
+    { date: "2026-12-02", text: "Panel “Mago de Oz” pasa al puerto <b>8090</b> (MCP for Unity usa el 8080)." },
+    { date: "2026-12-02", text: "Prototipo sin asmdefs por ahora (todo en Assembly-CSharp) para no complicar." }
+  ]
+});

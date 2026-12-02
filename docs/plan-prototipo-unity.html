@@ -1,0 +1,704 @@
+<title>Plan prototipo Unity lite · Magic Mirror</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#F4F6F7; --surface:#FFFFFF; --ink:#16232C; --muted:#56666F; --line:#D3DCE1;
+  --accent:#B3306A; --accent-soft:#F6DCE7; --teal:#0E6B70; --teal-soft:#D6ECEC; --ochre:#B97A12; --ochre-soft:#F5E6C8;
+  --screen:#0D1A22; --zone:#B3306A1F; --zone2:#0E6B7018; --zone3:#B97A121F;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1418; --surface:#151E24; --ink:#E2E9ED; --muted:#98A8B2; --line:#2A3740;
+    --accent:#E8689F; --accent-soft:#3B1E2C; --teal:#52B9BB; --teal-soft:#123234; --ochre:#E2A845; --ochre-soft:#3A2C12;
+    --screen:#060C10; --zone:#E8689F2A; --zone2:#52B9BB22; --zone3:#E2A84526;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1418; --surface:#151E24; --ink:#E2E9ED; --muted:#98A8B2; --line:#2A3740;
+  --accent:#E8689F; --accent-soft:#3B1E2C; --teal:#52B9BB; --teal-soft:#123234; --ochre:#E2A845; --ochre-soft:#3A2C12;
+  --screen:#060C10; --zone:#E8689F2A; --zone2:#52B9BB22; --zone3:#E2A84526;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font:16px/1.6 var(--f-body); margin:0}
+.wrap{display:grid; grid-template-columns:230px minmax(0,1fr); gap:48px; max-width:1240px; margin:0 auto; padding-inline:24px; padding-block:40px 80px}
+nav.toc{position:sticky; top:calc(env(safe-area-inset-top,0px) + 24px); align-self:start; font-size:13.5px; max-height:calc(100vh - 48px); overflow:auto}
+nav.toc p{font:500 11px/1 var(--f-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0 0 12px}
+nav.toc ol{list-style:none; margin:0; padding:0; display:grid; gap:2px}
+nav.toc a{display:block; color:var(--ink); text-decoration:none; padding:5px 10px; border-radius:6px; border-left:2px solid transparent}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--surface); border-left-color:var(--accent); outline:none}
+main{min-width:0}
+header.hero{padding-bottom:28px; border-bottom:1px solid var(--line); margin-bottom:8px}
+.eyebrow{font:500 12px/1.4 var(--f-mono); letter-spacing:.1em; text-transform:uppercase; color:var(--accent)}
+h1{font:700 clamp(34px,5vw,52px)/1.05 var(--f-display); margin:10px 0 14px; text-wrap:balance; letter-spacing:-.01em}
+h2{font:700 30px/1.15 var(--f-display); margin:64px 0 14px; text-wrap:balance; scroll-margin-top:24px}
+h3{font:600 19px/1.3 var(--f-body); margin:34px 0 10px; text-wrap:balance}
+h4{font:600 15px/1.3 var(--f-body); margin:22px 0 6px}
+p,li{max-width:72ch}
+p{margin:0 0 14px}
+.lede{font-size:18.5px; color:var(--muted); max-width:64ch}
+.meta{display:flex; flex-wrap:wrap; gap:8px 22px; font:13px/1.4 var(--f-mono); color:var(--muted); margin-top:18px}
+.meta b{color:var(--ink); font-weight:500}
+code,.mono{font-family:var(--f-mono); font-size:.88em}
+a{color:var(--teal)}
+.sec-num{font:500 13px var(--f-mono); color:var(--accent); display:block; margin-bottom:4px; letter-spacing:.06em}
+.note{background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:10px; padding:14px 18px; margin:18px 0; max-width:76ch}
+.note strong{color:var(--accent)}
+.note.t{border-left-color:var(--teal)} .note.t strong{color:var(--teal)}
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin:18px 0}
+.grid3{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:18px 0}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px 18px; min-width:0}
+.card h4{margin-top:0}
+.card p,.card li{font-size:14.5px}
+.card ul{padding-left:18px; margin:6px 0 0}
+.tag{display:inline-block; font:500 11px/1 var(--f-mono); padding:4px 7px; border-radius:4px; background:var(--teal-soft); color:var(--teal); margin-right:4px; letter-spacing:.03em}
+.tag.a{background:var(--accent-soft); color:var(--accent)}
+.tag.o{background:var(--ochre-soft); color:var(--ochre)}
+dl.ficha{display:grid; grid-template-columns:190px minmax(0,1fr); gap:8px 20px; margin:18px 0; max-width:860px}
+dl.ficha dt{font:500 12px/1.5 var(--f-mono); color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding-top:3px}
+dl.ficha dd{margin:0}
+.tbl{overflow-x:auto; margin:16px 0 22px; border:1px solid var(--line); border-radius:10px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:14px; min-width:720px}
+th,td{text-align:left; vertical-align:top; padding:9px 12px; border-bottom:1px solid var(--line)}
+th{font:500 11.5px/1.3 var(--f-mono); text-transform:uppercase; letter-spacing:.06em; color:var(--muted); background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.id{font:500 12.5px var(--f-mono); color:var(--accent); white-space:nowrap}
+td.num{font:13px var(--f-mono); white-space:nowrap; text-align:right}
+td.dep{font:12.5px var(--f-mono); color:var(--muted)}
+figure{margin:26px 0; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto}
+figcaption{font-size:13.5px; color:var(--muted); margin-top:12px; max-width:82ch}
+figcaption b{color:var(--ink)}
+svg.dg{display:block; width:100%; height:auto; min-width:680px; font-family:var(--f-mono)}
+svg.dg text{fill:var(--ink); font-size:12px}
+svg.dg .bx-t{font:600 12.5px var(--f-body)}
+svg.dg .bx-s{font-size:10.5px; fill:var(--muted)}
+svg.dg .lbl{font-size:10.5px; fill:var(--muted)}
+svg.dg .lbl-a{font-size:10.5px; fill:var(--accent)}
+svg.dg .zlabel{font:500 10.5px var(--f-mono); letter-spacing:.08em; fill:var(--muted)}
+svg.dg .big{font:700 13px var(--f-body)}
+.box{fill:var(--surface); stroke:var(--ink); stroke-width:1.1}
+.box.hl{stroke:var(--accent); stroke-width:1.8}
+.box.hw{fill:var(--teal-soft); stroke:var(--teal)}
+.box.op{fill:var(--ochre-soft); stroke:var(--ochre)}
+.zonebox{fill:none; stroke:var(--line); stroke-width:1.2}
+.arr{stroke:var(--ink); stroke-width:1.2; fill:none}
+.arr.soft{stroke:var(--muted); stroke-dasharray:4 3}
+.arr.hot{stroke:var(--accent); stroke-width:1.6}
+.arr.op{stroke:var(--ochre); stroke-width:1.4; stroke-dasharray:6 4}
+.f-ink{fill:var(--ink)} .f-accent{fill:var(--accent)} .f-teal{fill:var(--teal)} .f-muted{fill:var(--muted)}
+.f-screen{fill:var(--screen); stroke:var(--ink); stroke-width:1}
+.f-zone{fill:var(--zone)} .f-zone2{fill:var(--zone2)} .f-zone3{fill:var(--zone3)}
+.floor{stroke:var(--ink); stroke-width:1.4}
+.dashln{stroke:var(--accent); stroke-width:1; stroke-dasharray:5 4; fill:none}
+.cone{fill:var(--zone2); stroke:var(--teal); stroke-width:1; stroke-dasharray:4 3}
+.person{fill:var(--muted)}
+pre.code{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; font:12.5px/1.55 var(--f-mono); margin:14px 0 20px}
+.levels{display:grid; gap:12px; margin:16px 0}
+.lv{display:grid; grid-template-columns:64px minmax(0,1fr); gap:16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px}
+.lv .n{font:700 26px/1 var(--f-display); color:var(--accent)}
+.lv h4{margin:0 0 4px}
+.lv p{margin:0 0 6px; font-size:14.5px}
+.lv ul{margin:4px 0 6px; padding-left:18px; font-size:14.5px}
+.lv .dod{font-size:13.5px; color:var(--muted)}
+.ok{color:var(--teal); font-weight:600}
+.pend{color:var(--ochre); font-weight:600}
+ol.q li{margin-bottom:8px}
+@media (max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr); gap:20px; padding-inline:16px}
+  nav.toc{position:static; max-height:none; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px}
+  dl.ficha{grid-template-columns:minmax(0,1fr)}
+  dl.ficha dt{padding-top:10px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+@page{size:A4; margin:14mm 13mm 16mm}
+@media print{
+  :root,:root:not([data-theme="light"]){
+    --bg:#FFFFFF; --surface:#FFFFFF; --ink:#16232C; --muted:#56666F; --line:#D3DCE1;
+    --accent:#B3306A; --accent-soft:#F6DCE7; --teal:#0E6B70; --teal-soft:#D6ECEC; --ochre:#B97A12; --ochre-soft:#F5E6C8;
+    --screen:#0D1A22; --zone:#B3306A1F; --zone2:#0E6B7018; --zone3:#B97A121F; color-scheme:light;
+  }
+  *{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  body{font-size:10.5pt; line-height:1.5}
+  .wrap{display:block; max-width:none; padding:0}
+  nav.toc{display:none}
+  h1{font-size:30pt}
+  h2{font-size:19pt; margin:26px 0 10px; break-after:avoid; page-break-after:avoid}
+  h3,h4{break-after:avoid; page-break-after:avoid}
+  section{break-before:page; page-break-before:always}
+  section#alcance{break-before:auto; page-break-before:auto}
+  figure,.card,.lv,.note,pre.code,tr,dl.ficha>*{break-inside:avoid; page-break-inside:avoid}
+  .tbl{overflow:visible}
+  table{min-width:0; font-size:9pt}
+  th,td{padding:6px 8px}
+  svg.dg{min-width:0}
+  figure{padding:10px; overflow:visible}
+  p,li{max-width:none}
+  a{color:var(--teal); text-decoration:none}
+  pre.code{white-space:pre-wrap; overflow:visible; font-size:7.6pt; line-height:1.45}
+  dl.ficha{grid-template-columns:150px minmax(0,1fr); max-width:none}
+  dl.ficha dt{padding-top:3px}
+  .tbl{break-before:avoid; page-break-before:avoid}
+}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contenido">
+  <p>Contenido</p>
+  <ol>
+    <li><a href="#alcance">1. Qué es este prototipo</a></li>
+    <li><a href="#montaje">2. Montaje y roles de cada equipo</a></li>
+    <li><a href="#pantalla">3. De 15,6″ a televisor</a></li>
+    <li><a href="#experiencia">4. La experiencia de uso</a></li>
+    <li><a href="#niveles">5. Realidad aumentada por niveles</a></li>
+    <li><a href="#motor">6. El motor en Unity</a></li>
+    <li><a href="#vision">7. Nodo de visión y protocolo</a></li>
+    <li><a href="#kiosco">8. Kiosco con Debian</a></li>
+    <li><a href="#desarrollo">9. Flujo de desarrollo</a></li>
+    <li><a href="#fases">10. Fases e hitos</a></li>
+    <li><a href="#listo">11. Lo que ya quedó instalado</a></li>
+    <li><a href="#riesgos">12. Riesgos</a></li>
+    <li><a href="#preguntas">13. Preguntas abiertas</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Magic Mirror · Prototipo de experiencia · Unity</div>
+  <h1>Prototipo lite: motor visual y experiencia de uso en Unity</h1>
+  <p class="lede">Plan para construir una versión pequeña del espejo que corra en un portátil con Intel HD Graphics y una pantalla táctil de 15,6″ en vertical, diseñada desde el inicio para escalar a un televisor grande. La visión por computador pesada se hace en otro equipo de la red. Primero va la experiencia y la realidad mixta después.</p>
+  <div class="meta">
+    <span>Versión <b>0.4 · borrador</b></span>
+    <span>Deriva de <b>Plan de desarrollo modular v0.1</b></span>
+    <span>Fecha <b>2 dic 2026</b></span>
+    <span>Kiosco <b>HP 14‑bs0xx · Celeron N3060 · HD 400</b></span>
+    <span>Motor <b>Unity 6.3 LTS (6000.3.29f1)</b></span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="alcance">
+<h2><span class="sec-num">01</span>Qué es este prototipo</h2>
+<p>Este prototipo responde a una pregunta: <b>¿cómo se siente y cómo funciona el espejo para quien lo usa?</b> Sirve para probar el entorno, el recorrido completo de una sesión, la interfaz táctil, los tiempos y la forma de guiar al visitante. No busca todavía la calidad final del recorte ni de los accesorios. Toda la arquitectura respeta los contratos del plan general, así que lo que se construya aquí se reutiliza.</p>
+<dl class="ficha">
+  <dt>Objetivo</dt><dd>Recorrer una sesión completa del espejo (atracción, elección, foto, cierre) en el hardware real del kiosco, con la interfaz y el ambiente definitivos, y probarla con personas.</dd>
+  <dt>Kiosco</dt><dd>HP 14‑bs0xx: Celeron N3060 (2 núcleos, 1,6–2,48 GHz), <b>Intel HD Graphics 400</b> (Braswell, 12 unidades de ejecución), 4 GB de RAM y disco de 500 GB. Debian, Wi‑Fi y su cámara integrada, montada arriba del panel en vertical. Tiene un panel de 15,6″ de 1920×1080 conectado por el conector eDP de 30 pines directo a la placa (es la pantalla interna del portátil) y un digitalizador capacitivo aparte por USB. Se usa en vertical como si fuera un monitor.</dd>
+  <dt>Nodo de visión</dt><dd>Este Pavilion (i5‑8300H, 16 GB, GTX 1050 de 4 GB) o el PC potente del sitio de pruebas. Recibe los cuadros de la cámara por la red, corre los modelos y devuelve puntos del cuerpo, zonas de distancia y máscaras.</dd>
+  <dt>Dentro del alcance</dt><dd>Motor de estados de la sesión, interfaz táctil escalable, ambientación (fondos, audio, transiciones), modo “Mago de Oz” para simular la visión, nodo de visión remoto, protocolo de red, instalación del kiosco y flujo de despliegue.</dd>
+  <dt>Para después</dt><dd>Realidad mixta completa (verse recortado dentro de la escena con buena calidad), prendas con rigging, servidor de fotos con QR por internet, gabinete e IoT. Están previstas en la arquitectura, pero no se construyen en este prototipo.</dd>
+  <dt>Principio “lite”</dt><dd>Que siempre haya un nivel que el HD 400 mueva a ≥ 30 fps, sin renunciar a niveles altos: la calidad se escala hacia arriba y hacia abajo según el equipo. Pocas dependencias, todas gratuitas. Si la red o la visión fallan, la experiencia sigue funcionando con el táctil.</dd>
+</dl>
+<div class="note"><strong>Qué implica el Celeron N3060.</strong> Es un equipo de muy bajo consumo de 2016. La buena noticia: con Mesa (driver <code>iris</code>), el HD 400 da OpenGL 4.6 y Vulkan (driver <code>anv</code>), así que <b>cumple el requisito de Unity 6</b> (OpenGL 3.2+). La mala: la GPU tiene ~1/4 de la potencia de un HD 620, la memoria es DDR3L de un canal compartida con la CPU, y la CPU tiene solo 2 núcleos lentos. Por eso el kiosco <b>arranca</b> con metas modestas: 30 fps, escena 3D a media resolución, cámara a 640×360, videos pequeños y nada de GNOME en el modo función. No son límites fijos: un <b>escalador gráfico</b> (sección 6) sube o baja cada parámetro en caliente, y un banco de pruebas automático mide hasta dónde llega el equipo con fluidez.</div>
+<div class="note"><strong>Cambio respecto al plan general.</strong> Allí el portátil del espejo hacía la visión en tiempo real y el servidor solo recibía lo que puede esperar. Aquí el kiosco es demasiado débil para eso, así que la visión pasa a un <b>nodo en la misma red local</b>, no a internet. El argumento de la Figura 3 del plan general sigue en pie: por eso el nodo va en la LAN (Wi‑Fi propio o cable) y el video del espejo nunca espera a la red, porque se muestra directo de la cámara local.</div>
+</section>
+
+<!-- 2 -->
+<section id="montaje">
+<h2><span class="sec-num">02</span>Montaje y roles de cada equipo</h2>
+<figure>
+<svg class="dg" viewBox="0 0 1080 470" role="img" aria-label="Montaje: el kiosco con pantalla táctil vertical y cámara corre el reproductor Unity; envía cuadros pequeños por UDP al nodo de visión en el Pavilion, que devuelve puntos, zonas y máscara. Un panel de operador en el celular o el navegador envía eventos simulados. El editor de Unity en el Pavilion despliega builds al kiosco por SSH.">
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="f-ink"/></marker>
+<marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" class="f-accent"/></marker></defs>
+<rect x="10" y="20" width="420" height="430" rx="10" class="zonebox"/>
+<text x="26" y="44" class="zlabel">KIOSCO · HP 14 · CELERON N3060 · HD 400 · 4 GB</text>
+<rect x="650" y="20" width="420" height="430" rx="10" class="zonebox"/>
+<text x="666" y="44" class="zlabel">NODO DE VISIÓN · PAVILION O PC DEL SITIO</text>
+<text x="540" y="44" text-anchor="middle" class="zlabel">RED LOCAL</text>
+<rect x="485" y="70" width="110" height="52" rx="6" class="box"/><text x="540" y="92" text-anchor="middle" class="bx-t">Router 5 GHz</text><text x="540" y="109" text-anchor="middle" class="bx-s">o cable directo</text>
+<!-- kiosco -->
+<rect x="40" y="80" width="78" height="138" rx="5" class="f-screen"/>
+<circle cx="79" cy="88" r="3.5" class="f-teal"/>
+<text x="79" y="242" text-anchor="middle" class="bx-t">Pantalla 15,6″</text><text x="79" y="258" text-anchor="middle" class="bx-s">vertical · táctil</text>
+<rect x="170" y="80" width="230" height="64" rx="6" class="box hl"/><text x="285" y="104" text-anchor="middle" class="bx-t">Reproductor Unity</text><text x="285" y="121" text-anchor="middle" class="bx-s">estados · UI · escenas · audio</text><text x="285" y="135" text-anchor="middle" class="bx-s">video espejo local (sin red)</text>
+<rect x="170" y="180" width="105" height="52" rx="6" class="box hw"/><text x="222" y="202" text-anchor="middle" class="bx-t">Cámara</text><text x="222" y="219" text-anchor="middle" class="bx-s">integrada · V4L2</text>
+<rect x="295" y="180" width="105" height="52" rx="6" class="box"/><text x="347" y="202" text-anchor="middle" class="bx-t">Táctil</text><text x="347" y="219" text-anchor="middle" class="bx-s">USB HID → puntero X11</text>
+<rect x="170" y="290" width="230" height="58" rx="6" class="box"/><text x="285" y="313" text-anchor="middle" class="bx-t">Cliente de visión (C#)</text><text x="285" y="331" text-anchor="middle" class="bx-s">reduce, comprime y envía · recibe y suaviza</text>
+<rect x="170" y="378" width="230" height="52" rx="6" class="box"/><text x="285" y="400" text-anchor="middle" class="bx-t">systemd + vigilante</text><text x="285" y="417" text-anchor="middle" class="bx-s">autoarranque · reinicio · registro</text>
+<line x1="222" y1="180" x2="222" y2="145" class="arr" marker-end="url(#m1)"/>
+<line x1="347" y1="180" x2="347" y2="145" class="arr" marker-end="url(#m1)"/>
+<line x1="170" y1="112" x2="119" y2="112" class="arr" marker-end="url(#m1)"/><text x="144" y="104" text-anchor="middle" class="lbl">eDP 30 p</text>
+<line x1="285" y1="145" x2="285" y2="289" class="arr soft" marker-start="url(#m1)" marker-end="url(#m1)"/>
+<!-- nodo -->
+<rect x="680" y="80" width="250" height="78" rx="6" class="box hl"/><text x="805" y="104" text-anchor="middle" class="bx-t">vision-node (Python)</text><text x="805" y="121" text-anchor="middle" class="bx-s">MediaPipe: pose · manos · cara · recorte</text><text x="805" y="136" text-anchor="middle" class="bx-s">zonas de distancia · gestos · eventos</text><text x="805" y="150" text-anchor="middle" class="bx-s">CPU por defecto · GPU opcional</text>
+<rect x="680" y="200" width="250" height="58" rx="6" class="box op"/><text x="805" y="222" text-anchor="middle" class="bx-t">Panel “Mago de Oz”</text><text x="805" y="240" text-anchor="middle" class="bx-s">web local: celular o navegador</text>
+<rect x="680" y="300" width="250" height="58" rx="6" class="box"/><text x="805" y="322" text-anchor="middle" class="bx-t">Unity Editor + MCP</text><text x="805" y="340" text-anchor="middle" class="bx-s">solo desarrollo (Windows)</text>
+<rect x="955" y="80" width="95" height="52" rx="6" class="box hw"/><text x="1002" y="102" text-anchor="middle" class="bx-t">Webcam</text><text x="1002" y="119" text-anchor="middle" class="bx-s">opcional</text>
+<line x1="955" y1="106" x2="931" y2="106" class="arr soft" marker-end="url(#m1)"/>
+<line x1="805" y1="200" x2="805" y2="159" class="arr op" marker-end="url(#m1)"/><text x="812" y="185" class="lbl">eventos simulados</text>
+<!-- flujos -->
+<polyline points="400,305 470,305 470,96 484,96" class="arr hot" marker-end="url(#m2)"/>
+<polyline points="596,96 679,96" class="arr hot" marker-end="url(#m2)"/>
+<text x="440" y="160" class="lbl-a" transform="rotate(-90 462 200)">cuadros JPEG 320×568 · UDP</text>
+<polyline points="679,140 620,140 620,333 401,333" class="arr" marker-end="url(#m1)"/>
+<text x="628" y="150" class="lbl" transform="rotate(90 628 150)">puntos · zonas · máscara · UDP</text>
+<polyline points="679,330 640,330 640,404 401,404" class="arr soft" marker-end="url(#m1)"/><text x="500" y="397" class="lbl">build + despliegue (SSH)</text>
+</svg>
+<figcaption><b>Figura 1.</b> Qué hace cada equipo. El video que ve el visitante va de la cámara a la pantalla dentro del kiosco, sin pasar por la red. Por Wi‑Fi solo viajan cuadros pequeños (≈ 15–25 KB) hacia el nodo y datos aún más pequeños de vuelta. El panel “Mago de Oz” produce exactamente los mismos eventos que la visión, así que se puede probar la experiencia antes de que exista la visión.</figcaption>
+</figure>
+
+<div class="grid3">
+  <div class="card"><h4>Kiosco (Celeron N3060)</h4><ul><li>Corre solo el reproductor Unity compilado para Linux.</li><li>Muestra, reproduce audio, recibe el táctil y lee la cámara.</li><li>No corre modelos de IA.</li><li>Debe arrancar solo y recuperarse solo.</li></ul></div>
+  <div class="card"><h4>Nodo de visión (Pavilion)</h4><ul><li>Python + MediaPipe, portable a Windows o Linux.</li><li>Puede usar la cámara del kiosco (vía red) o una webcam propia.</li><li>Sirve el panel del operador.</li><li>Instalable en el PC del sitio con un comando (<code>uv sync</code>).</li></ul></div>
+  <div class="card"><h4>Red</h4><ul><li>Recomendado: router de viaje propio en 5 GHz o cable Ethernet directo.</li><li>Evitar la Wi‑Fi del sitio: suele tener portal cautivo o aislamiento de clientes, que bloquea el tráfico entre equipos.</li><li>El hotspot del celular queda como último recurso.</li></ul></div>
+</div>
+</section>
+
+<!-- 3 -->
+<section id="pantalla">
+<h2><span class="sec-num">03</span>De 15,6″ a televisor: diseñar una vez, escalar sin rediseñar</h2>
+<p>La pantalla de 15,6″ y un televisor de 50–75″ tienen la misma proporción 16:9 y, casi siempre, la misma resolución 1920×1080. En vertical, la interfaz se diseña <b>una sola vez en 1080×1920 píxeles</b> y se ve igual en ambos. Lo que cambia es el tamaño físico de cada píxel, y eso afecta tres cosas: el tamaño de los botones al tacto, la legibilidad a distancia y la altura a la que quedan los controles.</p>
+
+<figure>
+<svg class="dg" viewBox="0 0 1000 430" role="img" aria-label="Comparación a escala: persona de 1,70 m, prototipo de 15,6 pulgadas sobre un soporte con centro a 1,2 m, televisor de 55 pulgadas con borde inferior a 50 cm y televisor de 75 pulgadas con borde inferior a 30 cm. Una franja horizontal marca la zona de alcance cómodo entre 0,9 y 1,4 m.">
+<rect x="40" y="170" width="920" height="75" class="f-zone"/>
+<line x1="40" y1="170" x2="960" y2="170" class="dashln"/><line x1="40" y1="245" x2="960" y2="245" class="dashln"/>
+<text x="955" y="164" text-anchor="end" class="lbl-a">1,4 m</text><text x="955" y="260" text-anchor="end" class="lbl-a">0,9 m</text>
+<text x="955" y="212" text-anchor="end" class="lbl-a">franja de alcance cómodo</text>
+<line x1="30" y1="380" x2="970" y2="380" class="floor"/>
+<!-- persona 1.70 -->
+<circle cx="110" cy="140" r="15" class="person"/>
+<path d="M92,160 Q110,154 128,160 L136,250 L126,250 L122,195 L120,300 L120,380 L112,380 L110,300 L108,380 L100,380 L100,300 L98,195 L94,250 L84,250 Z" class="person"/>
+<text x="110" y="400" text-anchor="middle" class="bx-s">persona 1,70 m</text>
+<!-- 15.6 -->
+<rect x="232" y="174" width="29" height="52" rx="2" class="f-screen"/>
+<circle cx="246.5" cy="178" r="2" class="f-teal"/>
+<line x1="246.5" y1="226" x2="246.5" y2="380" class="arr"/>
+<line x1="230" y1="380" x2="263" y2="380" class="floor"/>
+<text x="246" y="400" text-anchor="middle" class="bx-t">15,6″</text><text x="246" y="415" text-anchor="middle" class="bx-s">19×35 cm · centro 1,2 m</text>
+<!-- 55 -->
+<rect x="360" y="122" width="103" height="183" rx="3" class="f-screen"/>
+<circle cx="411.5" cy="128" r="2.5" class="f-teal"/>
+<line x1="380" y1="305" x2="380" y2="380" class="arr"/><line x1="443" y1="305" x2="443" y2="380" class="arr"/>
+<text x="411" y="400" text-anchor="middle" class="bx-t">55″</text><text x="411" y="415" text-anchor="middle" class="bx-s">69×122 cm · borde inf. 50 cm</text>
+<!-- 75 -->
+<rect x="580" y="86" width="140" height="249" rx="3" class="f-screen"/>
+<circle cx="650" cy="93" r="3" class="f-teal"/>
+<line x1="605" y1="335" x2="605" y2="380" class="arr"/><line x1="695" y1="335" x2="695" y2="380" class="arr"/>
+<text x="650" y="400" text-anchor="middle" class="bx-t">75″</text><text x="650" y="415" text-anchor="middle" class="bx-s">93×166 cm · borde inf. 30 cm</text>
+<!-- nota -->
+<text x="760" y="104" class="bx-t">Misma interfaz 1080×1920</text>
+<text x="760" y="122" class="lbl">Cambia el tamaño físico del píxel:</text>
+<text x="760" y="138" class="lbl">15,6″ → 55,6 px/cm</text>
+<text x="760" y="153" class="lbl">55″ → 15,8 px/cm · 75″ → 11,6 px/cm</text>
+<text x="760" y="296" class="lbl">Los botones van dentro de la franja,</text>
+<text x="760" y="311" class="lbl">en cualquier tamaño de TV.</text>
+</svg>
+<figcaption><b>Figura 2.</b> Escala real (1 cm = 1,5 px del dibujo). En el prototipo, toda la pantalla de 15,6″ cabe dentro de la franja de alcance. En un televisor, la franja ocupa solo la parte media, así que el diseño debe poner los controles ahí desde ahora, aunque en el 15,6″ “no haga falta”.</figcaption>
+</figure>
+
+<div class="tbl"><table>
+<thead><tr><th>Pantalla (vertical)</th><th>Tamaño visible</th><th>px/cm</th><th>Escala vs 15,6″</th><th>Botón de 140 px</th><th>Texto de 36 px</th><th>ppp para el simulador</th></tr></thead>
+<tbody>
+<tr><td>Prototipo 15,6″</td><td class="num">19,4 × 34,5 cm</td><td class="num">55,6</td><td class="num">1,0×</td><td class="num">2,5 cm</td><td class="num">0,65 cm</td><td class="num">141</td></tr>
+<tr><td>TV 50″</td><td class="num">62,3 × 110,7 cm</td><td class="num">17,3</td><td class="num">3,2×</td><td class="num">8,1 cm</td><td class="num">2,1 cm</td><td class="num">44</td></tr>
+<tr><td>TV 55″</td><td class="num">68,5 × 121,8 cm</td><td class="num">15,8</td><td class="num">3,5×</td><td class="num">8,9 cm</td><td class="num">2,3 cm</td><td class="num">40</td></tr>
+<tr><td>TV 65″</td><td class="num">80,9 × 143,9 cm</td><td class="num">13,3</td><td class="num">4,2×</td><td class="num">10,5 cm</td><td class="num">2,7 cm</td><td class="num">34</td></tr>
+<tr><td>TV 75″</td><td class="num">93,4 × 166,0 cm</td><td class="num">11,6</td><td class="num">4,8×</td><td class="num">12,1 cm</td><td class="num">3,1 cm</td><td class="num">29</td></tr>
+</tbody></table></div>
+
+<h3>Reglas de diseño que salen de la tabla</h3>
+<div class="grid2">
+  <div class="card"><h4>Objetivos táctiles</h4><p>Mínimo <b>140 px</b> de lado y 32 px de separación. En el 15,6″ miden 2,5 cm (cómodo para un dedo) y en un TV de 55″, 9 cm (cómodo para la palma de un niño). Por debajo de 120 px el prototipo se vuelve incómodo.</p></div>
+  <div class="card"><h4>Texto</h4><p>Cuerpo ≥ <b>36 px</b>, secundario ≥ 28 px y títulos ≥ 72 px. Las indicaciones para quien está lejos (cuenta regresiva, “aléjate”) van en ≥ 160 px y siempre con voz, porque a 2 m se lee mal incluso en el TV.</p></div>
+  <div class="card"><h4>Franja de controles</h4><p>Con alturas de montaje típicas (55″ a 50 cm del piso, 65″ a 40 cm, 75″ a 30 cm), la franja de 0,9–1,4 m cae siempre entre <b>y ≈ 650 y 1220 px</b> desde arriba. Los controles principales van ahí, la marca y los títulos arriba, y abajo de 1400 px nada que haya que tocar.</p></div>
+  <div class="card"><h4>Perfiles de pantalla</h4><p>Un archivo <code>kiosk.json</code> guarda el perfil activo (diagonal, altura del borde inferior y distancia de uso). Una capa de depuración dibuja la franja de alcance del TV elegido sobre el 15,6″, para validar el diseño del TV sin tenerlo.</p></div>
+</div>
+<div class="note t"><strong>Sesgo conocido del prototipo.</strong> En el 15,6″ el visitante se ve a escala 1:3,5 y los textos para la zona lejana se ven 3,5 veces más pequeños que en el TV. En cambio, la cámara y las distancias al cuerpo son reales: el encuadre de cuerpo entero necesita ≈ 1,7–2,2 m sin importar el tamaño de la pantalla. Hay que registrar este sesgo en las pruebas con usuarios y no corregirlo con trucos que el TV no tendrá.</div>
+</section>
+
+<!-- 4 -->
+<section id="experiencia">
+<h2><span class="sec-num">04</span>La experiencia de uso: acercarse para tocar, alejarse para verse</h2>
+<p>Con pantalla táctil aparece una tensión que el plan general no tenía: <b>para tocar hay que estar a un brazo de distancia, pero para verse de cuerpo entero hay que estar a casi 2 m</b>. Toda la sesión se organiza como una coreografía entre esas dos zonas. Las decisiones (idioma, experiencia, consentimiento, guardar foto) se toman cerca. La pose y la foto ocurren lejos, con guía visual y de voz.</p>
+
+<figure>
+<svg class="dg" viewBox="0 0 1000 360" role="img" aria-label="Vista superior de las zonas frente a la pantalla: cerca hasta 0,8 m para tocar, media hasta 1,5 m, pose entre 1,6 y 2,3 m para cuerpo completo con huellas en el piso a 1,9 m, y atracción hasta 4 m. El cono de la cámara cubre unos 1,6 m de ancho a 2 m.">
+<rect x="40" y="20" width="136" height="310" class="f-zone"/>
+<rect x="176" y="20" width="119" height="310" class="f-zone3"/>
+<rect x="312" y="20" width="119" height="310" class="f-zone2"/>
+<rect x="431" y="20" width="289" height="310" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+<polygon points="40,175 431,21 431,329" class="cone"/>
+<line x1="36" y1="20" x2="36" y2="330" stroke="var(--ink)" stroke-width="5"/>
+<text x="30" y="180" text-anchor="end" transform="rotate(-90 26 175)" class="zlabel">PANTALLA</text>
+<text x="48" y="40" class="zlabel">CERCA</text><text x="48" y="56" class="lbl">0–0,8 m</text><text x="48" y="71" class="lbl">tocar</text>
+<text x="184" y="40" class="zlabel">MEDIA</text><text x="184" y="56" class="lbl">0,8–1,5 m</text><text x="184" y="71" class="lbl">transición</text>
+<text x="320" y="40" class="zlabel">POSE</text><text x="320" y="56" class="lbl">1,6–2,3 m</text><text x="320" y="71" class="lbl">cuerpo entero</text>
+<text x="439" y="40" class="zlabel">ATRACCIÓN</text><text x="439" y="56" class="lbl">2,3–4 m</text><text x="439" y="71" class="lbl">notar el espejo</text>
+<!-- huellas -->
+<ellipse cx="358" cy="160" rx="7" ry="13" class="f-accent"/><ellipse cx="358" cy="190" rx="7" ry="13" class="f-accent"/>
+<text x="372" y="214" class="lbl-a">huellas en el piso · 1,9 m</text>
+<!-- escala -->
+<line x1="40" y1="345" x2="720" y2="345" class="arr"/>
+<g class="lbl"><text x="40" y="358" class="lbl">0</text><text x="176" y="358" class="lbl" text-anchor="middle">0,8</text><text x="295" y="358" class="lbl" text-anchor="middle">1,5</text><text x="431" y="358" class="lbl" text-anchor="middle">2,3</text><text x="720" y="358" class="lbl" text-anchor="end">4 m</text></g>
+<text x="238" y="250" class="lbl">cono de la cámara (vertical):</text>
+<text x="238" y="265" class="lbl">≈ 1,6 m de ancho a 2 m</text>
+<text x="238" y="280" class="lbl">→ caben 1 o 2 personas</text>
+<text x="740" y="100" class="bx-t">Qué pasa en cada zona</text>
+<text x="740" y="122" class="lbl">Atracción: silueta o ambiente,</text><text x="740" y="137" class="lbl">invitación a acercarse.</text>
+<text x="740" y="160" class="lbl">Cerca: idioma, experiencia,</text><text x="740" y="175" class="lbl">consentimiento, guardar foto.</text>
+<text x="740" y="198" class="lbl">Media: guía “da 3 pasos atrás”</text><text x="740" y="213" class="lbl">con medidor de distancia.</text>
+<text x="740" y="236" class="lbl">Pose: cuenta regresiva y foto;</text><text x="740" y="251" class="lbl">se cancela si sale del cuadro.</text>
+</svg>
+<figcaption><b>Figura 3.</b> Zonas vistas desde arriba (1 m = 170 px). Las distancias salen del campo de visión de una cámara de portátil girada a vertical (≈ 65° vertical y ≈ 43° horizontal) y se calibran en la fase P3. Sin visión, las zonas las marca el operador o se reemplazan por temporizadores.</figcaption>
+</figure>
+
+<h3>Recorrido de la sesión</h3>
+<p>Es la máquina de estados del plan general, reordenada para el táctil. Cada estado tiene dos formas de avanzar: <b>sin visión</b> (táctil, temporizador u operador), que funciona desde la fase P1 y queda como respaldo permanente, y <b>con visión</b>, que llega en P3.</p>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Estado</th><th>Zona</th><th>Qué ve y oye</th><th>Avanza sin visión</th><th>Avanza con visión</th></tr></thead>
+<tbody>
+<tr><td class="id">S0</td><td>Atracción</td><td>lejos</td><td>Escena viva en bucle, invitación corta, sonido ambiente suave.</td><td>Toque en cualquier parte</td><td>Persona a &lt; 2,5 m que mira la pantalla</td></tr>
+<tr><td class="id">S1</td><td>Bienvenida e idioma</td><td>cerca</td><td>Saludo de la mascota o la voz, botones ES / EN.</td><td>Toque</td><td>Toque (la visión solo despierta)</td></tr>
+<tr><td class="id">S2</td><td>Elegir experiencia</td><td>cerca</td><td>3–4 tarjetas grandes con vista previa animada.</td><td>Toque</td><td>Toque</td></tr>
+<tr><td class="id">S3</td><td>Consentimiento</td><td>cerca</td><td>Aviso breve: la foto se borra en 24 h. Botones “Acepto” y “Solo jugar”.</td><td>Toque</td><td>Toque</td></tr>
+<tr><td class="id">S4</td><td>Ubicarse</td><td>media</td><td>“Da 3 pasos atrás, hasta las huellas”, con voz y medidor de distancia.</td><td>Botón “Estoy listo” → 7 s</td><td>Zona POSE estable durante 1 s</td></tr>
+<tr><td class="id">S5</td><td>Experiencia en vivo</td><td>pose</td><td>Escena con la persona según el nivel de RA disponible (sección 5).</td><td>Temporizador</td><td>Mano arriba o pose sostenida</td></tr>
+<tr><td class="id">S6</td><td>Cuenta regresiva</td><td>pose</td><td>3‑2‑1 enorme, con voz y destello.</td><td>Automático</td><td>Se pausa si sale del cuadro</td></tr>
+<tr><td class="id">S7</td><td>Revisión</td><td>cerca</td><td>“Acércate para ver tu foto”. Botones Guardar y Repetir (máx. 2).</td><td>Toque</td><td>Toque</td></tr>
+<tr><td class="id">S8</td><td>Entrega</td><td>cerca</td><td>QR o foto en pantalla (en este prototipo, QR a una página en la LAN).</td><td>Toque o 30 s</td><td>Toque o 30 s</td></tr>
+<tr><td class="id">S9</td><td>Micro-encuesta</td><td>cerca</td><td>3 preguntas con caras, 15 s.</td><td>Toque</td><td>Toque</td></tr>
+<tr><td class="id">S10</td><td>Despedida</td><td>—</td><td>“Ahora búscalo en la ciudad” y vuelta a S0.</td><td>5 s</td><td>5 s</td></tr>
+</tbody></table></div>
+<p>Reglas globales: si nadie toca durante 30 s (o la visión no ve a nadie durante 20 s), la sesión vuelve a S0. Cualquier pantalla tiene un botón “Volver” en la franja de alcance. La voz guía todo lo que ocurre lejos.</p>
+
+<h3>Modo “Mago de Oz” para probar la experiencia sin visión</h3>
+<p>Es una técnica clásica de investigación de experiencia de usuario: una persona escondida simula lo que el sistema todavía no hace. Aquí el panel del operador corre en el nodo y se abre desde el celular. Tiene botones para <i>persona entra o sale</i>, <i>cambiar de zona</i>, <i>mano arriba</i>, <i>forzar estado</i>, <i>reiniciar</i> y <i>simular red mala</i> (latencia y pérdida). Envía los mismos eventos que enviará la visión real, así que el motor de Unity no distingue la diferencia. El panel además guarda la marca de tiempo de cada cambio de estado, lo que da el tiempo por tarea de cada participante para el informe de usabilidad.</p>
+</section>
+
+<!-- 5 -->
+<section id="niveles">
+<h2><span class="sec-num">05</span>Realidad aumentada por niveles: lo que está al alcance</h2>
+<p>En vez de esperar a tener la realidad mixta completa, se construyen niveles que van de “simulada” a “real”. Cada nivel funciona solo y el motor elige el más alto disponible. Si el nodo de visión se cae, baja de nivel sin romper la sesión.</p>
+<div class="levels">
+  <div class="lv"><div class="n">N0</div><div><h4>Escena sin persona</h4><p>Fondos en capas con paralaje, ambiente, partículas ligeras. El paralaje se mueve con el ratón o el dedo para simular la cabeza.</p><p class="dod">Sirve para: ambientación, rendimiento base, identidad visual. <span class="tag">fase P2</span></p></div></div>
+  <div class="lv"><div class="n">N1</div><div><h4>Actor pregrabado</h4><p>Un video con transparencia (WebM VP8 con alfa) de una persona actuando, compuesto dentro de cada escena con sus accesorios. Se graba una vez y el recorte se hace offline en el Pavilion con la mejor calidad posible (MediaPipe o un modelo de matting), luego <code>ffmpeg</code> lo exporta.</p><p class="dod">Sirve para: mostrar cómo se verá el resultado final en pruebas de preferencia y en capturas para la tesis, sin depender de la visión en vivo. <span class="tag">fase P2</span></p></div></div>
+  <div class="lv"><div class="n">N2</div><div><h4>Marco animado de Cartagena</h4><p>La cámara en vivo del kiosco, sin recorte, rodeada por un marco <b>animado y representativo</b>: sombrero vueltiao, frutas y fritos (arepa de huevo, carimañola), tambores y gaitas, buganvillas, balcones. Los elementos se mueven solos y reaccionan a la presencia y a las manos (por ejemplo, confeti al saludar). Son sprites en capas alrededor del borde, y la cantidad de elementos animados es una perilla del escalador. Ya es “verse a uno mismo” sin depender del recorte.</p><p class="dod">Sirve para: un primer efecto atractivo y barato que no se siente como “un marco sin uso”. <span class="tag">punto de control C4</span></p></div></div>
+  <div class="lv"><div class="n">N3</div><div><h4>Anclas remotas</h4><p>El nodo devuelve los 33 puntos de pose y las manos. El kiosco ancla un accesorio rígido (sombrero) a la cabeza, detecta presencia y zonas automáticamente y habilita gestos simples (mano arriba).</p><p class="dod">Sirve para: reemplazar al operador por la visión real. <span class="tag">fase P3</span></p></div></div>
+  <div class="lv"><div class="n">N4</div><div><h4>Recorte remoto (realidad mixta)</h4><p>El nodo devuelve una máscara de persona de baja resolución. Un shader del kiosco reemplaza el fondo por la escena histórica, con bordes suavizados y ajuste de color. Los cuadros se sincronizan por número para que la máscara coincida con la imagen.</p><p class="dod">Sirve para: la experiencia “me veo dentro de la Cartagena de 1741”. <span class="tag a">fase P4 · después</span></p></div></div>
+</div>
+<div class="note"><strong>Fuera de este prototipo:</strong> matting de alta calidad en GPU en tiempo real, modo grupo de 4 personas, prendas 3D con rigging y retrato estilizado por IA. Siguen en el plan general (AR-4, AR-5, SRV-6).</div>
+
+<h3>Diferenciadores (puntos de control C4 y C5)</h3>
+<div class="grid2">
+  <div class="card"><h4>Compañero 3D interactivo</h4><p>Un personaje low-poly original (por ejemplo, una iguana guía) aparece sobre la imagen de la cámara, como en los juegos de realidad aumentada en el celular. <b>Entra caminando</b> desde un borde, llega a tu lado y se queda parado. Si acercas la mano a su cabeza, <b>lo acaricias</b> y responde con otra animación. Cuando empieza la cuenta regresiva, <b>se prepara y posa</b> para la foto.</p>
+  <ul><li>Piso y escala: la línea del piso sale de los tobillos y los pies (puntos 27–32), y el tamaño del personaje se calcula con el ancho de hombros.</li><li>Lado: se para en el lado con más espacio libre.</li><li>Caricia: la punta del índice (manos, punto 8) se mantiene ~0,3 s sobre la zona de la cabeza del personaje.</li><li>Animaciones glTF: <code>entrar</code>, <code>quieto</code>, <code>caricia</code>, <code>saludar</code>, <code>posar</code>. Al principio con un modelo CC0 de prueba (Quaternius/Kenney) y luego el diseño propio en Blender.</li><li>Sin recorte (antes de N4), el personaje siempre va al lado de la persona, nunca detrás.</li></ul></div>
+  <div class="card"><h4>Vestimenta anclada al cuerpo</h4><p>Prendas 2D con diseño propio y representativo, que siguen y se estiran con el cuerpo. Una referencia posible son los vestidos de colores y los pañuelos de cabeza de las palenqueras.</p>
+  <ul><li>Torso y falda: malla 2D deformada entre hombros, codos y caderas (interpolación por parches, o huesos 2D movidos por los puntos).</li><li>Pañuelo o sombrero: anclado a la cabeza (nariz y orejas) con rotación por la inclinación.</li><li>Un shader suaviza bordes y aplica sombra simple. La versión 3D con rigging viene después.</li></ul>
+  <p class="dod" style="font-size:13.5px;color:var(--muted)">Es identidad cultural viva: el diseño se trata como homenaje y no como disfraz, con revisión curatorial (REF-4) e idealmente con aval o participación de la comunidad.</p></div>
+  <div class="card"><h4>Storytelling con subtítulos laterales</h4><p>La narración suena con voz (TTS pregenerado offline, por ejemplo Piper, con voces en español) y el <b>texto completo de cada fragmento</b> aparece de una vez en un panel a la derecha, no palabra por palabra. Un archivo de tiempos indica cuándo cambiar de fragmento.</p></div>
+  <div class="card"><h4>Entorno que viaja hacia ti</h4><p>La persona queda quieta en el centro y la cámara nunca gira. Los elementos de la escena (barcos, murallas, personajes, objetos) aparecen al fondo, <b>avanzan hacia la cámara creciendo</b> y se abren hacia los laterales hasta salir de cuadro, como si la persona flotara en el espacio. Se hace con sprites 2.5D a distintas profundidades y cámara de perspectiva fija, sincronizados con la narración. Cada escena tiene su propia secuencia.</p></div>
+</div>
+</section>
+
+<!-- 6 -->
+<section id="motor">
+<h2><span class="sec-num">06</span>El motor en Unity</h2>
+
+<h3>Decisiones base</h3>
+<div class="tbl"><table>
+<thead><tr><th>Tema</th><th>Decisión</th><th>Por qué</th></tr></thead>
+<tbody>
+<tr><td>Versión</td><td>Unity 6.3 LTS (6000.3.29f1)</td><td>LTS vigente, con soporte hasta dic 2027. La 6.7 todavía es beta.</td></tr>
+<tr><td>Destino</td><td>Linux x86_64, backend Mono</td><td>Mono compila desde Windows sin toolchain extra e itera más rápido que IL2CPP. El rendimiento de la lógica no es el cuello de botella.</td></tr>
+<tr><td>Gráficos</td><td>OpenGL Core primero, Vulkan para comparar</td><td>El reproductor exige GPU con OpenGL 3.2+ o Vulkan. El HD 400 con Mesa da OpenGL 4.6 (<code>iris</code>) y Vulkan (<code>anv</code>), así que cumple. Se decide en la fase P0 midiendo ambos: en GPUs Intel pequeñas, Vulkan a veces gana por usar menos CPU.</td></tr>
+<tr><td>Render</td><td>URP con un asset “Kiosco” recortado</td><td>Sin HDR, MSAA, sombras en tiempo real, SSAO, texturas de profundidad ni opaca. El Built-in está en retirada.</td></tr>
+<tr><td>Interfaz</td><td>UI Toolkit (UXML + USS) con UI Builder</td><td>Hojas de estilo tipo CSS: tu diseño visual se traduce a un tema (colores, tipografías, espaciados) reutilizable. Texto SDF nítido en cualquier tamaño, fácil de manejar por MCP.</td></tr>
+<tr><td>Entrada</td><td>Input System con una capa propia de “intenciones”</td><td>El táctil, el ratón, el teclado, el operador y la visión producen las mismas intenciones (<code>Select</code>, <code>Back</code>, <code>PresenceEnter</code>, <code>ZoneChanged</code>…). Las pantallas no saben de dónde vienen.</td></tr>
+<tr><td>Escenas</td><td>Una escena principal y experiencias como prefabs</td><td>Cargar y descargar un prefab por experiencia cuida los 4 GB y evita tiempos de carga de escena.</td></tr>
+<tr><td>Contenido</td><td>ScriptableObject <code>ExperienceDefinition</code></td><td>Editable en el inspector y por MCP. Exporta al <code>manifest.json</code> del plan general cuando se necesite.</td></tr>
+<tr><td>Configuración</td><td><code>kiosk.json</code> junto al ejecutable</td><td>Perfil de pantalla, dirección del nodo, tiempos de espera, idioma y depuración, ajustables en el sitio sin recompilar.</td></tr>
+</tbody></table></div>
+
+<h3>Estructura del proyecto</h3>
+<pre class="code">kiosk-unity/
+├─ Assets/
+│  ├─ MM/
+│  │  ├─ Core/          MM.Core.asmdef    máquina de estados, bus de eventos, config, servicios
+│  │  ├─ Input/         MM.Input.asmdef   táctil/ratón/teclado/operador/visión → intenciones
+│  │  ├─ Vision/        MM.Vision.asmdef  cliente UDP, descubrimiento, filtros One Euro, sincronía de cuadros
+│  │  ├─ Experience/    MM.Experience     ExperienceDefinition, cargador, capas, paralaje, niveles N0–N4
+│  │  ├─ UI/            MM.UI             pantallas UXML, controladores, tema USS, tipografías SDF
+│  │  ├─ Quality/       MM.Quality        perillas, presets, modo automático, barrido (--benchmark)
+│  │  ├─ Capture/       MM.Capture        composición de la foto, QR
+│  │  ├─ DebugTools/    MM.Debug          HUD (fps, RAM, RTT), franja de alcance, puntos de toque
+│  │  └─ Editor/        build Linux, perfiles del Device Simulator, validadores
+│  ├─ Content/          fondos, audio, videos WebM, prefabs de experiencia
+│  └─ Tests/            EditMode + PlayMode (máquina de estados, protocolo)
+├─ Packages/manifest.json
+└─ ProjectSettings/</pre>
+
+<h3>Paquetes y librerías</h3>
+<p>Todos gratuitos. Se prefiere lo oficial de Unity o lo muy ligero.</p>
+<div class="tbl"><table>
+<thead><tr><th>Paquete</th><th>Uso</th><th>Origen</th></tr></thead>
+<tbody>
+<tr><td><code>com.unity.render-pipelines.universal</code></td><td>Render URP</td><td>Oficial</td></tr>
+<tr><td><code>com.unity.inputsystem</code></td><td>Entrada (táctil emulado, teclado, dispositivos virtuales)</td><td>Oficial</td></tr>
+<tr><td>UI Toolkit + UI Builder</td><td>Interfaz (viene con el editor)</td><td>Oficial</td></tr>
+<tr><td><code>com.unity.cloud.gltfast</code></td><td>Cargar accesorios .glb del pipeline de Blender</td><td>Oficial</td></tr>
+<tr><td><code>com.unity.nuget.newtonsoft-json</code></td><td>JSON de config y eventos (JsonUtility para lo frecuente)</td><td>Oficial</td></tr>
+<tr><td><code>com.unity.test-framework</code></td><td>Pruebas</td><td>Oficial</td></tr>
+<tr><td>PrimeTween</td><td>Animaciones de interfaz sin generar basura</td><td>GitHub KyryloKuzyk/PrimeTween · MIT</td></tr>
+<tr><td>QRCoder (o ZXing.Net)</td><td>Generar el QR en pantalla</td><td>NuGet · MIT / Apache 2</td></tr>
+<tr><td>MCP for Unity</td><td>Que Claude Code maneje el editor (escenas, UI, scripts, capturas)</td><td>GitHub CoplayDev/unity-mcp · MIT</td></tr>
+</tbody></table></div>
+<p>Se evitan a propósito: AR Foundation y Vuforia (son para móviles y XR, no para un espejo), HDRP, VFX Graph (necesita compute shaders) y Addressables (sobra para 3–4 experiencias).</p>
+
+<h3>Presupuesto de rendimiento en el HD 400 (Celeron N3060)</h3>
+<p>Estas cifras son el <b>punto de partida</b> en el equipo más débil, no un techo. Cada una es una perilla del escalador gráfico (más abajo), que puede subirla para encontrar hasta dónde llega el kiosco o cualquier otro equipo.</p>
+<div class="tbl"><table>
+<thead><tr><th>Recurso</th><th>Meta</th><th>Cómo</th></tr></thead>
+<tbody>
+<tr><td>Cuadros por segundo</td><td>30 estables en toda la sesión · 60 solo si sobra en pantallas de interfaz</td><td>Tope fijo de 30 fps (<code>targetFrameRate</code>), un solo nivel de calidad “Kiosco”, HUD con fps y tiempo de CPU/GPU siempre disponible. Mejor 30 estables que 45 con tirones.</td></tr>
+<tr><td>Resolución</td><td>Interfaz nativa 1080×1920 · escena 3D y fondos con render scale 0,5–0,67</td><td>La interfaz SDF se mantiene nítida aunque la escena se dibuje a la mitad. Fondos ilustrados toleran bien el escalado.</td></tr>
+<tr><td>Capas a pantalla completa</td><td>≤ 3 superpuestas</td><td>Con memoria de un canal compartida, el sobredibujado a 1080×1920 es el primer cuello de botella. Paralaje con 2–3 capas, no 5.</td></tr>
+<tr><td>Llamadas de dibujo</td><td>≤ 100</td><td>SRP Batcher, atlas de sprites, interfaz con pocas imágenes sueltas.</td></tr>
+<tr><td>Texturas</td><td>≤ 2048 px, comprimidas DXT/BC, sin mipmaps en la interfaz</td><td>Fondos a 1080×1920 como máximo, idealmente a 540×960 escalados.</td></tr>
+<tr><td>Partículas</td><td>≤ 150 vivas</td><td>Sistema de partículas clásico (CPU), sin colisiones.</td></tr>
+<tr><td>Cámara</td><td>640×360 a 30 fps (no 720p)</td><td>Con 2 núcleos lentos, convertir y subir cuadros grandes cuesta CPU. Se usa el modo MJPG o YUYV que mida mejor en P0.</td></tr>
+<tr><td>RAM del reproductor</td><td>≤ 1 GB</td><td>Una experiencia cargada a la vez y descarga explícita. Sistema mínimo sin GNOME en el modo función.</td></tr>
+<tr><td>Video</td><td>WebM VP8, ≤ 540×960 (actor con alfa ≤ 480×854)</td><td>El reproductor de Linux no decodifica H.264 ni H.265, y la decodificación de VP8 es por software: un video 1080×1920 probablemente no aguante en el N3060. Para animaciones cortas, mejor secuencias de sprites.</td></tr>
+<tr><td>Audio</td><td>OGG Vorbis</td><td>Voz pregenerada ES/EN para las indicaciones de la zona lejana.</td></tr>
+</tbody></table></div>
+
+<h3>Escalador gráfico: subir y bajar la calidad en caliente</h3>
+<p>Nada del costo visual queda fijo en el código. Cada recurso caro es una <b>perilla</b> con varios niveles, y el motor puede moverla durante la ejecución. Así no quedamos atados a una resolución pobre: se sube hasta que deja de ir fluido, se mide y se elige el punto justo. La misma build sirve para el HP, para el Pavilion y para el PC del sitio. Lo único que cambia es hasta dónde sube cada perilla.</p>
+<div class="tbl"><table>
+<thead><tr><th>Perilla</th><th>Niveles</th><th>Se aplica</th><th>Notas</th></tr></thead>
+<tbody>
+<tr><td>Render scale de la escena</td><td class="dep">0,5 · 0,67 · 0,85 · 1,0 · 1,25</td><td>al instante</td><td>Fondos, accesorios y partículas. Por encima de 1,0 es supermuestreo, útil en equipos potentes. La interfaz siempre va nativa a 1080×1920.</td></tr>
+<tr><td>Tope de fps</td><td class="dep">24 · 30 · 45 · 60</td><td>al instante</td><td>Con V‑Sync. El HUD muestra si el tope se sostiene.</td></tr>
+<tr><td>Capas de paralaje</td><td class="dep">2 · 3 · 4 · 5</td><td>al instante</td><td>Cada experiencia marca qué capas son prescindibles.</td></tr>
+<tr><td>Partículas</td><td class="dep">75 · 150 · 300 · 600</td><td>al instante</td><td>Multiplicador sobre lo que define cada efecto.</td></tr>
+<tr><td>Efectos de color</td><td class="dep">apagado · LUT · LUT + viñeta + grano</td><td>al instante</td><td>Para el espejo enmarcado (N2) y la integración de color (N4).</td></tr>
+<tr><td>Animaciones de interfaz</td><td class="dep">reducidas · completas</td><td>al instante</td><td>Transiciones largas, desenfoques simulados y brillos.</td></tr>
+<tr><td>Resolución de texturas</td><td class="dep">½ · completa · 2× (maestros 2160×3840)</td><td>entre sesiones</td><td>Con <code>QualitySettings.globalTextureMipmapLimit</code> sobre arte exportado en alta. No hay que rehacer arte para subir de nivel.</td></tr>
+<tr><td>Cámara</td><td class="dep">424×240 · 640×360 · 960×540 · 1280×720 · a 15 o 30 fps</td><td>entre sesiones</td><td>Solo ofrece los modos que la cámara reporta (<code>v4l2-ctl --list-formats-ext</code>). Reabrirla tarda ~0,5 s.</td></tr>
+<tr><td>Video</td><td class="dep">540×960 · 720×1280 · 1080×1920</td><td>entre sesiones</td><td>Cada video se exporta en las tres variantes con un script de <code>ffmpeg</code>, y el cargador elige la del nivel activo.</td></tr>
+<tr><td>Envío al nodo</td><td class="dep">256×455 · 320×568 · 480×854 · 10/15/30 fps · JPEG 60–85</td><td>al instante</td><td>Más resolución mejora la precisión de la pose y el borde del recorte, a cambio de CPU en el kiosco y ancho de banda.</td></tr>
+<tr><td>Máscara de vuelta</td><td class="dep">128×228 · 160×284 · 256×455</td><td>al instante</td><td>El nodo la genera al tamaño pedido.</td></tr>
+</tbody></table></div>
+<div class="grid2">
+  <div class="card"><h4>Presets</h4><p><b>Mínimo, Bajo, Medio, Alto y Máximo</b>, más “Personalizado”. Cada preset es un conjunto de valores en <code>kiosk.json</code>, editable sin recompilar. El preset inicial se elige solo según la GPU (<code>SystemInfo.graphicsDeviceName</code>) y la RAM: el HD 400 empieza en Bajo, la GTX 1050 en Alto y lo desconocido en Medio.</p></div>
+  <div class="card"><h4>Tres formas de moverlo</h4><ul><li><b>Manual en pantalla:</b> panel de depuración oculto (5 toques en la esquina superior izquierda o F2) con una fila por perilla.</li><li><b>Remoto:</b> desde el panel “Mago de Oz” en el celular, para cambiar la calidad mientras alguien prueba sin tocar el kiosco.</li><li><b>Automático:</b> controlador adaptativo (abajo).</li></ul></div>
+  <div class="card"><h4>Modo automático</h4><p>Mide el tiempo por cuadro (p95) en ventanas de 3 s. Si pasa del presupuesto durante 3 s, baja una perilla siguiendo un orden de “más ahorro por menos pérdida visual”. Si queda por debajo del 70 % durante 10 s, sube una. Usa histéresis para no oscilar, no cambia nada durante la cuenta regresiva ni la foto, y se puede bloquear.</p></div>
+  <div class="card"><h4>Cambios sin tirones</h4><p>Lo que es barato (render scale, fps, partículas, envío al nodo) se aplica al instante. Lo que causa un salto visible (modo de cámara, variante de video, resolución de texturas) se aplica solo en la pantalla de atracción, entre sesiones. El HUD muestra el preset activo y el valor de cada perilla.</p></div>
+</div>
+<h4>Banco de pruebas automático (“barrido”)</h4>
+<p>Un modo especial de la build (<code>--benchmark</code>) recorre una secuencia fija de escenas. Primero pasa por cada preset y luego sube cada perilla por separado, 20 s por paso. En cada paso registra en CSV el tiempo por cuadro (media, p95, p99), el tiempo de CPU y de GPU, la RAM y la temperatura (<code>/sys/class/thermal</code>). El resultado es una tabla de <b>hasta dónde llega cada equipo con fluidez</b>, para elegir el preset con datos y no a ojo. Se corre en el HP, en el Pavilion y en el PC del sitio. También queda como evidencia de rendimiento para la tesis.</p>
+<div class="note t"><strong>Arte y video pensados para escalar.</strong> Todo se produce en alta resolución (fondos maestros a 2160×3840, videos a 1080×1920) y las variantes pequeñas se generan solas con scripts del editor y de <code>ffmpeg</code>. Así subir de nivel en un equipo mejor no exige rehacer contenido.</div>
+
+<h3>Táctil en Linux: el punto delicado</h3>
+<p>El reproductor de Unity para Linux <b>no tiene soporte táctil nativo</b>: <code>Input.touchSupported</code> devuelve falso y el Input System no crea un <code>Touchscreen</code>. Bajo X11, el servidor gráfico convierte el primer dedo en clic de ratón, y eso basta para una interfaz de toques simples. De todas formas, un kiosco público no debería depender de gestos multitáctiles. El plan queda así:</p>
+<ol>
+  <li><b>Fases P0–P2:</b> un solo dedo vía puntero X11. La interfaz solo usa tocar y mantener; nada de pellizcar ni deslizar con dos dedos.</li>
+  <li><b>Si hace falta multitáctil</b> (por ejemplo, partículas que siguen varios dedos): un lector propio de <code>/dev/input/event*</code> (evdev) en C# que crea un <code>Touchscreen</code> virtual y le inyecta estados con <code>InputSystem.QueueStateEvent</code>. Requiere que el usuario del kiosco esté en el grupo <code>input</code>.</li>
+  <li>En la prueba de humo (P0) se verifica la precisión del toque en las cuatro esquinas después de girar la pantalla, porque hay reportes de toques desplazados.</li>
+</ol>
+</section>
+
+<!-- 7 -->
+<section id="vision">
+<h2><span class="sec-num">07</span>Nodo de visión y protocolo de red</h2>
+
+<h3>Lo que midió este Pavilion</h3>
+<p>Benchmark con <code>vision-node/tools/bench.py</code>: imagen vertical de 320×568 (el tamaño que enviaría el kiosco), modo video, solo CPU, 100 cuadros por modelo. La instalación de Unity corría al mismo tiempo, así que las cifras son pesimistas.</p>
+<div class="tbl"><table>
+<thead><tr><th>Modelo MediaPipe 1.2.3</th><th>Media (ms)</th><th>p95 (ms)</th><th>fps máx.</th><th>Veredicto</th></tr></thead>
+<tbody>
+<tr><td>Pose lite (1 persona)</td><td class="num">23,8</td><td class="num">43,7</td><td class="num">42</td><td>Base para presencia, zonas y anclas.</td></tr>
+<tr><td>Pose full (1 persona)</td><td class="num">27,8</td><td class="num">34,3</td><td class="num">36</td><td>Más estable, casi el mismo costo. Conviene probarla.</td></tr>
+<tr><td>Pose lite (hasta 4)</td><td class="num">36,8</td><td class="num">45,9</td><td class="num">27</td><td>Modo grupo posible a ~25 fps.</td></tr>
+<tr><td>Manos (2)</td><td class="num">20,9</td><td class="num">26,9</td><td class="num">48</td><td>Solo cuando la experiencia las usa.</td></tr>
+<tr><td>Cara + matriz de cabeza</td><td class="num">3,0</td><td class="num">4,0</td><td class="num">—</td><td>Cifra no válida: probablemente no detectó la cara (perfil). Repetir con video real.</td></tr>
+<tr><td>Recorte de persona (selfie)</td><td class="num">9,5</td><td class="num">11,8</td><td class="num">105</td><td>Barato. Es el que sirve para N4.</td></tr>
+<tr><td>Recorte multiclase 256</td><td class="num">232,5</td><td class="num">390,9</td><td class="num">4</td><td>Descartado en CPU.</td></tr>
+</tbody></table></div>
+<p><b>Combinación típica del espejo (pose lite + recorte, en serie): 33 ms, unos 30 fps</b> con solo CPU. Si se corren en dos hilos o se usa la GPU, debería quedar más holgado. Falta medir con video real de la cámara y con el PC del sitio.</p>
+
+<h3>Presupuesto de latencia</h3>
+<div class="tbl"><table>
+<thead><tr><th>Tramo</th><th>Estimado</th><th>Notas</th></tr></thead>
+<tbody>
+<tr><td>Captura, reducción y JPEG en el kiosco</td><td class="num">5–15 ms</td><td>Reducción en GPU a 320×568 y lectura pequeña. JPEG en un hilo aparte. Con el N3060 es el tramo más incierto: se mide en P0 y, si pesa demasiado, se envían 15 cuadros por segundo en vez de 30.</td></tr>
+<tr><td>Wi‑Fi de subida</td><td class="num">2–15 ms</td><td>Con picos de 50–100 ms en Wi‑Fi congestionada. Con cable, &lt; 1 ms.</td></tr>
+<tr><td>Decodificación + modelos en el nodo</td><td class="num">25–35 ms</td><td>Medido arriba.</td></tr>
+<tr><td>Bajada + aplicar en el siguiente cuadro</td><td class="num">5–20 ms</td><td>Los datos de vuelta pesan 1–8 KB.</td></tr>
+<tr><td><b>Total</b></td><td class="num"><b>≈ 40–80 ms</b></td><td>Aceptable para anclas con suavizado y algo de predicción. Para la máscara (N4), el kiosco retrasa la imagen lo mismo para que coincidan (ver abajo).</td></tr>
+</tbody></table></div>
+
+<h3>Sincronía de cuadros para la máscara (N4)</h3>
+<p>Cada cuadro enviado lleva un número. El kiosco guarda los últimos ~8 cuadros de cámara en un búfer circular de texturas. Cuando llega la máscara del cuadro <i>n</i>, dibuja el cuadro <i>n</i> con esa máscara. El espejo se retrasa ~80–100 ms, pero el recorte nunca queda “corrido” respecto al cuerpo. Un interruptor permite comparar este modo con el modo “en vivo” en las pruebas.</p>
+
+<h3>Protocolo (v1)</h3>
+<p>Solo UDP, con la política “gana el más reciente”: sin reintentos, y se descarta todo paquete más viejo que el último aplicado. Así una pérdida en la Wi‑Fi nunca congela el espejo. Los esquemas viven en <code>contracts/</code>, igual que en el plan general.</p>
+<div class="tbl"><table>
+<thead><tr><th>Puerto</th><th>Dirección</th><th>Contenido</th><th>Formato</th></tr></thead>
+<tbody>
+<tr><td class="id">47800</td><td>nodo → difusión</td><td>Anuncio “aquí estoy” cada 1 s (nombre, versión, puertos)</td><td>JSON</td></tr>
+<tr><td class="id">47801</td><td>kiosco → nodo</td><td>Cuadro de cámara</td><td>Binario: cabecera <code>MMF1</code> + nº cuadro + marca de tiempo + ancho/alto/rotación + JPEG</td></tr>
+<tr><td class="id">47802</td><td>nodo → kiosco</td><td>Resultado de visión por cuadro: presencia, zona, distancia, pose, manos, gestos</td><td>JSON en v1 (legible), binario si hace falta</td></tr>
+<tr><td class="id">47802</td><td>nodo → kiosco</td><td>Máscara de persona 160×284</td><td>Binario: <code>MMM1</code> + nº cuadro + zlib (≈ 4–8 KB)</td></tr>
+<tr><td class="id">47803</td><td>ambos</td><td>Eventos (<code>presence.*</code>, <code>zone.*</code>, <code>gesture.*</code>, <code>operator.*</code>), ping/pong para medir la latencia, estado del kiosco</td><td>JSON, mismo catálogo que <code>events.schema.json</code></td></tr>
+<tr><td class="id">8090</td><td>navegador → nodo</td><td>Panel “Mago de Oz” y métricas (el 8080 lo usa MCP for Unity)</td><td>HTTP + WebSocket</td></tr>
+</tbody></table></div>
+<pre class="code">// 47802 · resultado de visión (v1)
+{ "t": "vis", "f": 1834, "tc": 912334, "pm": 31.2,
+  "presence": true, "zone": "pose", "dist_m": 1.92,
+  "people": [{ "id": 0, "pose": [[0.51,0.18,-0.2,0.99], …33], "hands": [] }],
+  "ev": ["zone.pose"] }</pre>
+<div class="grid2">
+  <div class="card"><h4>Descubrimiento</h4><p>El kiosco escucha el anuncio del puerto 47800 y se conecta solo. Si el router bloquea la difusión, usa la IP fija de <code>kiosk.json</code>.</p></div>
+  <div class="card"><h4>Degradación</h4><p>Si pasa 1 s sin datos del nodo, el motor baja a nivel N0–N2 y modo táctil puro, y el HUD muestra “visión desconectada”. Al volver los datos, sube solo.</p></div>
+  <div class="card"><h4>Distancia</h4><p>Se estima con el ancho de hombros en píxeles y la focal de la cámara (hombros ≈ 0,40 m), con histéresis entre zonas para que no “parpadeen”. Se calibra en P3 con cinta métrica.</p></div>
+  <div class="card"><h4>Fuentes del nodo</h4><p><code>--source kiosk</code> (cuadros por red), <code>webcam:0</code> (cámara del Pavilion, para desarrollar en el editor), <code>file:clip.mp4</code> (grabaciones) o <code>none</code> (solo operador).</p></div>
+</div>
+
+<h3>Estructura del nodo</h3>
+<pre class="code">vision-node/                 (ya creado · uv · Python 3.11)
+├─ pyproject.toml            mediapipe 1.2.3 · opencv-python · numpy
+├─ models/                   pose lite/full · manos · cara · selfie · multiclase (descargados)
+├─ samples/                  imágenes de prueba
+├─ mmv/                      (por hacer)
+│  ├─ server.py              bucle asyncio UDP · descubrimiento
+│  ├─ pipeline.py            modelos configurables por experiencia
+│  ├─ zones.py · filters.py  distancia, histéresis, One Euro
+│  ├─ events.py              catálogo de eventos (contracts/)
+│  └─ operator/              panel web “Mago de Oz”
+└─ tools/
+   ├─ bench.py               benchmark (ya existe)
+   ├─ record.py · replay.py  grabar y reproducir sesiones para desarrollar sin cámara
+   └─ netprobe.py            latencia, variación y pérdida de la red durante 1 min</pre>
+</section>
+
+<!-- 8 -->
+<section id="kiosco">
+<h2><span class="sec-num">08</span>Kiosco con Debian: instalación y configuración</h2>
+
+<h3>Antes de instalar: verificar con un USB en vivo</h3>
+<p>Con un Debian 13 “trixie” live (GNOME) en el portátil del kiosco, corre estos comandos y guarda la salida. Deciden la fase P0.</p>
+<pre class="code">sudo apt install mesa-utils vulkan-tools libinput-tools evtest v4l-utils
+glxinfo -B                      # esperado: "Mesa Intel(R) HD Graphics 400 (BSW)", OpenGL core 4.6
+vulkaninfo --summary            # esperado: driver anv (Vulkan 1.x)
+sudo libinput list-devices      # ¿aparece la pantalla como "Touch" / hid-multitouch?
+sudo evtest                     # tocar y ver eventos ABS_MT_* (multitáctil)
+v4l2-ctl --list-formats-ext     # modos de la cámara (MJPG / YUYV, resoluciones, fps)
+lscpu ; free -h ; lsblk       # disco de 500 GB: ¿HDD o SSD? (afecta tiempos de carga)
+lspci -nn | grep -i -E "vga|net"
+xrandr                          # la salida del panel debería llamarse eDP-1</pre>
+
+<div class="grid2">
+  <div class="card"><h4>Pantalla y táctil (tu montaje)</h4><p>El panel va por eDP a la placa, así que Linux lo ve como la pantalla interna (<code>eDP-1</code>) y no necesita nada. El digitalizador capacitivo por USB normalmente lo toma <code>hid-multitouch</code>, que viene en el kernel: <b>no se instalan drivers</b>. Como son dos dispositivos separados, el sistema no sabe que el táctil “pertenece” al panel. Al girar la pantalla hay que decirle a X11 que gire también el táctil (paso K3). El “modo tableta” de Windows no existe en Linux: GNOME detecta el táctil y activa el teclado en pantalla y gestos, y hay que desactivarlos. Algunos controladores táctiles baratos (eGalax, ILITEK) se ven como ratón de un solo punto. Para esta interfaz da igual, y <code>evtest</code> lo muestra.</p></div>
+  <div class="card"><h4>Gráficos y firmware</h4><p>El HD 400 usa Mesa (libre), que viene con Debian: driver <code>iris</code> para OpenGL y <code>anv</code> para Vulkan. La Wi‑Fi de ese HP casi seguro necesita firmware no libre (<code>firmware-realtek</code> o <code>firmware-iwlwifi</code>), que el instalador de Debian 12+ ya trae. Los Atom/Celeron de esa época tuvieron congelamientos aleatorios por estados de ahorro de energía. Si aparecen, se agrega <code>intel_idle.max_cstate=2</code> al arranque.</p></div>
+</div>
+
+<h3>Pasos de configuración</h3>
+<div class="tbl"><table>
+<thead><tr><th>#</th><th>Paso</th><th>Detalle</th></tr></thead>
+<tbody>
+<tr><td class="id">K1</td><td>Instalar Debian 13 amd64</td><td>Con firmware no libre, usuario <code>espejo</code> y SSH activado. En este equipo conviene <b>Xfce</b> como escritorio de mantenimiento en lugar de GNOME: GNOME Shell en un N3060 con 4 GB funciona, pero lento y con ~1 GB de RAM ocupada. Unity solo soporta Ubuntu oficialmente, pero Debian comparte las librerías. Si algo falla, el plan B es Xubuntu 24.04.</td></tr>
+<tr><td class="id">K2</td><td>Sesión sobre Xorg</td><td>Unity pide X11 (lo documenta con GNOME, pero el reproductor corre en cualquier sesión X11), y bajo X11 el táctil se emula como ratón. Con autologin. Wayland queda solo para probar con <code>-force-wayland</code>.</td></tr>
+<tr><td class="id">K3</td><td>Girar pantalla y táctil</td><td><code>xrandr --output eDP-1 --rotate left</code> (o <code>right</code>, según hacia dónde quede la cámara) y <code>xinput map-to-output "&lt;nombre del táctil&gt;" eDP-1</code> en un script de inicio. El nombre sale de <code>xinput list</code>. Verificar tocando las 4 esquinas. La cámara va arriba del panel en vertical, centrada. Si su módulo queda montado girado 90° (por ejemplo, porque estaba pensado para el marco horizontal), el kiosco marca la rotación en cada cuadro y el nodo la corrige. La imagen del espejo se rota en un shader, sin costo.</td></tr>
+<tr><td class="id">K4</td><td>Quitar distracciones</td><td>Sin bloqueo de pantalla, suspensión, salvapantallas ni notificaciones. Sin teclado en pantalla. Ocultar el cursor con <code>unclutter-xfixes</code>. Si se termina usando GNOME: <code>gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled false</code> y desactivar las esquinas activas.</td></tr>
+<tr><td class="id">K5</td><td>Memoria</td><td>Swap comprimida en RAM con <code>zram-tools</code> (50 %). Quitar servicios del escritorio que no se usan (indexadores, gestor de software, Bluetooth si no se usa).</td></tr>
+<tr><td class="id">K6</td><td>Modo función (recomendado en este equipo)</td><td>Para las pruebas, una sesión mínima sin escritorio: autologin en consola → <code>startx</code> → solo el reproductor Unity a pantalla completa. Ahorra cientos de MB de RAM y deja los 2 núcleos para Unity. El escritorio queda para mantenimiento.</td></tr>
+<tr><td class="id">K7</td><td>Autoarranque y vigilante</td><td>Servicio <code>systemd --user</code> <code>mirror.service</code> con <code>Restart=always</code> que lanza <code>MagicMirror.x86_64 -screen-fullscreen 1 -force-glcore -logFile ~/mirror.log</code>.</td></tr>
+<tr><td class="id">K8</td><td>Red</td><td>Conectar al router propio con reserva DHCP. Desactivar el ahorro de energía de la Wi‑Fi (<code>wifi.powersave = 2</code> en NetworkManager), que provoca picos de latencia.</td></tr>
+<tr><td class="id">K9</td><td>Permisos</td><td>Usuario en los grupos <code>video</code> (cámara) e <code>input</code> (solo si se usa el lector evdev).</td></tr>
+<tr><td class="id">K10</td><td>Portátil como monitor</td><td>En <code>/etc/systemd/logind.conf</code>: <code>HandleLidSwitch=ignore</code>. BIOS: encender al volver la corriente y sin suspensión. Revisar la temperatura con la tapa en la posición final.</td></tr>
+</tbody></table></div>
+<div class="note t"><strong>Script de aprovisionamiento.</strong> K2–K10 se escriben como un script <code>tools/kiosk/setup.sh</code> idempotente en el repositorio. Así se puede reinstalar el kiosco desde cero en minutos y queda documentado para la tesis (entregable de réplica, OPS-4).</div>
+</section>
+
+<!-- 9 -->
+<section id="desarrollo">
+<h2><span class="sec-num">09</span>Flujo de desarrollo en el Pavilion</h2>
+<div class="grid2">
+  <div class="card"><h4>Editor y MCP</h4><ul><li>Unity 6.3 LTS + módulo Linux (Mono), ya instalados.</li><li><b>MCP for Unity</b> (CoplayDev/unity-mcp): se agrega al proyecto por URL git en el Package Manager y su servidor corre con <code>uv</code>, ya instalado. Claude Code lo usa para crear escenas, armar UXML/USS, revisar la consola y tomar capturas.</li><li>Alternativa oficial: la Unity CLI (<code>unity mcp</code>), que reemplazó el MCP propio de Unity en noviembre de 2026 y sigue en beta. Se evalúa después.</li><li>VS Code con la extensión de Unity para C#.</li></ul></div>
+  <div class="card"><h4>Ver el tamaño real sin el hardware</h4><ul><li>Vista Game con resolución fija 1080×1920.</li><li>Dispositivos personalizados en el Device Simulator: “Kiosco 15,6″” (141 ppp) y “TV 55″” (40 ppp). Con un monitor calibrado se ve el tamaño físico aproximado.</li><li>Capa de depuración con la franja de alcance del perfil elegido.</li></ul></div>
+  <div class="card"><h4>Desarrollar sin kiosco</h4><ul><li>En modo Play, el cliente de visión se conecta al nodo en <code>localhost</code> con la webcam del Pavilion.</li><li>Las sesiones grabadas (<code>replay.py</code>) permiten trabajar sin cámara.</li><li>El teclado simula intenciones (P = presencia, 1/2/3 = zonas, Espacio = seleccionar).</li></ul></div>
+  <div class="card"><h4>Desplegar al kiosco</h4><ul><li><code>tools/deploy.ps1</code>: compila Linux en modo batch, empaqueta, copia por <code>scp</code> y reinicia el servicio por <code>ssh</code>.</li><li>Ciclo objetivo: menos de 2 minutos desde guardar hasta verlo en el 15,6″.</li><li>El log del reproductor se trae con el mismo script.</li></ul></div>
+</div>
+<p>Control de versiones: conviene iniciar un repositorio git con Git LFS para los binarios (imágenes, audio, video, modelos) y el <code>.gitignore</code> de Unity. La carpeta <code>MGM</code> todavía no es un repositorio.</p>
+</section>
+
+<!-- 10 -->
+<section id="fases">
+<h2><span class="sec-num">10</span>Fases e hitos</h2>
+<p>Como en el plan general, no llevan fechas: avanzan cuando se cumple el criterio de “hecho cuando”. Cada fase termina con una prueba corta con 5 personas (INV-8).</p>
+<div class="levels">
+  <div class="lv"><div class="n">P0</div><div><h4>Prueba de humo en el hardware real</h4>
+    <p>Antes de diseñar nada, compilar un proyecto mínimo y correrlo en el kiosco.</p>
+    <ul><li>Salida de los comandos de la sección 8 y elección de OpenGL Core o Vulkan.</li><li>Una primera versión del escalador gráfico y del barrido, con una escena de prueba: interfaz UI Toolkit, capas de paralaje, partículas, cámara con <code>WebCamTexture</code>, envío de cuadros JPEG al nodo y video WebM. El barrido sube cada perilla desde Mínimo hasta Máximo y deja el CSV de hasta dónde llega el HP. Se repite con OpenGL y con Vulkan.</li><li>RTT UDP al Pavilion por Wi‑Fi y por cable.</li><li>Precisión del toque en las 4 esquinas con la pantalla girada. RAM total con escritorio y en modo función. Temperatura tras 30 min.</li></ul>
+    <p class="dod">Hecho cuando: hay una tabla de resultados del barrido, un preset inicial elegido con datos para el HP y las metas de la sección 6 quedan confirmadas o ajustadas por escrito. Si el N3060 no sostiene 30 fps ni con la escena mínima, el plan B es la ruta web (Chromium + WebGL) del plan general, con el mismo nodo de visión.</p></div></div>
+  <div class="lv"><div class="n">P1</div><div><h4>Esqueleto navegable (en gris)</h4>
+    <ul><li>Máquina de estados S0–S10 con todas las pantallas en gris, capa de intenciones, <code>kiosk.json</code>, HUD de depuración y franja de alcance.</li><li>Nodo v0: solo el panel “Mago de Oz” y los eventos, sin modelos.</li><li>Script de despliegue y servicio systemd en el kiosco.</li></ul>
+    <p class="dod">Hecho cuando: 5 personas que no conocen el proyecto completan la sesión en el 15,6″ sin ayuda, con el operador simulando la visión, y se registra el tiempo por estado.</p></div></div>
+  <div class="lv"><div class="n">P2</div><div><h4>Ambiente y diseño visual</h4>
+    <ul><li>Tu diseño de interfaz traducido a tema USS, tipografías SDF, iconos y animaciones.</li><li>Fondos con paralaje, sonido ambiente, voz ES/EN, modo atracción, transiciones.</li><li>Niveles N0 y N1 (actor pregrabado con alfa) en 2–3 experiencias.</li></ul>
+    <p class="dod">Hecho cuando: corre a ≥ 30 fps sostenidos en el kiosco durante 1 h sin fugas de memoria con el preset elegido, el barrido muestra hasta qué preset llega cada equipo disponible, y una prueba de preferencia (SUS breve) da resultados para iterar.</p></div></div>
+  <div class="lv"><div class="n">P3</div><div><h4>Visión remota v1</h4>
+    <ul><li>Nodo con pose y manos, zonas con histéresis, presencia y eventos. Cliente en Unity con descubrimiento, suavizado y degradación.</li><li>N2 (espejo enmarcado) y N3 (sombrero anclado a la cabeza).</li><li><code>netprobe.py</code> en el sitio de pruebas: Wi‑Fi propia frente a cable.</li></ul>
+    <p class="dod">Hecho cuando: la sesión completa funciona sin operador, y al desconectar el nodo la experiencia sigue en modo táctil sin colgarse.</p></div></div>
+  <div class="lv"><div class="n">P4</div><div><h4>Recorte remoto: realidad mixta</h4>
+    <ul><li>Máscara desde el nodo, búfer de sincronía, shader de reemplazo de fondo con bordes suaves y ajuste de color.</li><li>Comparación del modo sincronizado y el modo en vivo con usuarios.</li></ul>
+    <p class="dod">Hecho cuando: la persona aparece dentro de la escena a ≥ 24 fps visibles en el kiosco, con bordes sin parpadeo en los clips de prueba.</p></div></div>
+  <div class="lv"><div class="n">P5</div><div><h4>Foto, encuesta y cierre</h4>
+    <ul><li>Composición de la foto en el kiosco, envío al nodo y QR a una página en la LAN (el servidor por internet sigue en el plan general, SRV).</li><li>Micro-encuesta en pantalla y exportación de los registros de sesión a CSV.</li></ul>
+    <p class="dod">Hecho cuando: un participante con el celular en la misma red descarga su foto y los datos de la prueba se abren en una hoja de cálculo sin limpieza manual.</p></div></div>
+</div>
+</section>
+
+<!-- 11 -->
+<section id="listo">
+<h2><span class="sec-num">11</span>Lo que ya quedó instalado en el Pavilion</h2>
+<div class="tbl"><table>
+<thead><tr><th>Elemento</th><th>Estado</th><th>Dónde</th></tr></thead>
+<tbody>
+<tr><td>Unity 6.3 LTS 6000.3.29f1 + Linux Build Support (Mono)</td><td><span class="ok">listo</span> (instalado con Unity Hub por línea de comandos)</td><td><code>C:\Program Files\Unity\Hub\Editor\</code></td></tr>
+<tr><td><code>uv</code> 0.13.12 (gestor de Python; lo usan el MCP y el nodo)</td><td><span class="ok">listo</span></td><td>Python 3.11.9 del usuario</td></tr>
+<tr><td>Entorno del nodo: mediapipe 1.2.3, opencv-python 5.1, numpy 2.4</td><td><span class="ok">listo</span></td><td><code>vision-node/</code></td></tr>
+<tr><td>Modelos: pose lite y full, manos, cara, selfie, multiclase</td><td><span class="ok">listo</span> (≈ 42 MB)</td><td><code>vision-node/models/</code></td></tr>
+<tr><td>Benchmark <code>tools/bench.py</code> y resultados</td><td><span class="ok">listo</span></td><td>Sección 7</td></tr>
+<tr><td>Sesión en Unity Hub y licencia Personal</td><td><span class="ok">listo</span> (activada el 2 dic 2026)</td><td><code>C:\ProgramData\Unity\</code></td></tr>
+<tr><td>Proyecto Unity + MCP for Unity + paquetes</td><td><span class="pend">pendiente</span>: se crea cuando se confirme el plan</td><td><code>kiosk-unity/</code></td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 12 -->
+<section id="riesgos">
+<h2><span class="sec-num">12</span>Riesgos</h2>
+<div class="tbl"><table>
+<thead><tr><th>Riesgo</th><th>Impacto</th><th>Mitigación</th></tr></thead>
+<tbody>
+<tr><td><b>CPU y GPU muy limitadas</b> (Celeron N3060, HD 400, memoria de un canal)</td><td>Menos de 30 fps, tirones al cargar, cámara y video que compiten por 2 núcleos</td><td>Metas bajadas desde el inicio (sección 6), modo función sin escritorio, render scale bajo, cámara 640×360, video ≤ 540×960. P0 mide antes de diseñar. Plan B: ruta web con Chromium. Plan C: otro portátil como kiosco, sin cambiar nada del diseño.</td></tr>
+<tr><td>Compatibilidad gráfica</td><td>Unity 6 no arranca</td><td>Riesgo bajo: el HD 400 da OpenGL 4.6 y Vulkan con Mesa. Se confirma con <code>glxinfo -B</code>.</td></tr>
+<tr><td>Disco de 500 GB mecánico (si es HDD)</td><td>Arranque y cargas de experiencia lentos</td><td>Espacio de sobra. Si es HDD: precargar la siguiente experiencia durante la atracción y, a futuro, un SSD barato.</td></tr>
+<tr><td>Sin táctil nativo en el reproductor de Linux</td><td>Sin multitáctil, posibles toques desplazados</td><td>Interfaz de un dedo vía X11, lector evdev si hace falta, prueba de esquinas en P0.</td></tr>
+<tr><td>4 GB de RAM</td><td>Tirones o cierres</td><td>zram, una experiencia cargada a la vez, Xfce para mantenimiento y modo función sin escritorio.</td></tr>
+<tr><td>Wi‑Fi del sitio con aislamiento de clientes o mucha variación</td><td>La visión no llega o llega a saltos</td><td>Router propio o cable, UDP “gana el más reciente”, degradación a táctil, <code>netprobe.py</code> antes de cada prueba.</td></tr>
+<tr><td>Debian no es oficialmente soportado por Unity</td><td>Fallos raros de librerías</td><td>Probar en P0. Plan B: Ubuntu 24.04.</td></tr>
+<tr><td>Códecs de video en Linux</td><td>Videos que no reproducen</td><td>Todo en WebM VP8 desde el inicio.</td></tr>
+<tr><td>Perspectiva de la cámara: arriba del panel de 15,6″ (≈ 1,4 m si el panel va centrado a 1,2 m) contra ≈ 1,7–1,9 m en el TV</td><td>Encuadre algo más bajo que en el producto final</td><td>Aceptarlo en el prototipo e inclinar la cámara levemente hacia abajo. Si se quiere replicar el TV, subir el soporte o usar una webcam USB a ~1,8 m.</td></tr>
+<tr><td>Quedarse corto o pasarse de calidad</td><td>Experiencia pobre en equipos buenos o con tirones en el HP</td><td>Escalador gráfico con presets, modo automático y barrido que mide hasta dónde llega cada equipo.</td></tr>
+<tr><td>Escala 1:3,5 del prototipo</td><td>Pruebas que subestiman la legibilidad lejana</td><td>Registrar el sesgo, voz en todas las indicaciones lejanas y validar textos con el perfil del TV.</td></tr>
+<tr><td>Temperatura del portátil usado como monitor</td><td>Bajadas de rendimiento</td><td>Registrar temperatura en la prueba de 1 h de P2.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 13 -->
+<section id="preguntas">
+<h2><span class="sec-num">13</span>Preguntas abiertas</h2>
+<ol class="q">
+  <li><b>Red para las pruebas conjuntas:</b> el HP está por Ethernet a un router y el Pavilion sale a internet por el celular (USB). Para que kiosco y nodo se vean, el Pavilion debe unirse a la misma red (Wi‑Fi o cable del router), o se usa un túnel como Tailscale.</li>
+  <li><b>Altura de montaje del TV de 75″</b> (perfil por defecto: borde inferior a 30 cm).</li>
+  <li><b>Nombre del efecto</b> del entorno que viaja hacia la cámara (lo mencionaste).</li>
+</ol>
+</section>
+</main>
+</div>
