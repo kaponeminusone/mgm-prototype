@@ -1,5 +1,5 @@
 window.__journal({
-  updated: "2026-12-02 · Interfaz de papel: portal, libro pop-up, nubes · táctil en el HP",
+  updated: "2026-12-02 · Iguana papercraft 3D · decisiones de la galería",
   milestones: [
     { id: "C1", title: "Entorno Unity y cámara", items: [
       { t: "Repositorio git + LFS", s: "d" },
@@ -63,11 +63,32 @@ window.__journal({
       { t: "Nubes de papel a todo lo ancho, siempre en movimiento, con fuente Fredoka", s: "d" },
       { t: "Diseño de espejo: centro libre para la persona, controles en rieles laterales", s: "d" },
       { t: "Shader de papel: sombreado por ángulo, reverso y balanceo de marioneta", s: "d" },
-      { t: "Aplicar las ideas elegidas de la galería al resto de pantallas", s: "" },
-      { t: "Gestos con la mano desde la visión (mantener la mano sobre un botón para elegir)", s: "" }
+      { t: "Iguana en papercraft 3D: piezas con tinte propio, pliegues, grano, paleta pastel", s: "d" },
+      { t: "Paletas A1–A3 y papel con sombra suave entre capas (A5)", s: "" },
+      { t: "Vidrio con blur falso y brillo sutil, sin destello que barre (A6, B6)", s: "" },
+      { t: "Atracción: variantes C1 (portal de corales y peces que se mueven al acercarse; se dispersa desde el centro al tocar), C2 (telón, 2 hileras de banderines, figuritas y confeti al abrir), C3 (flores colombianas como orquídeas; mariposas en halo; más flores con la actividad) y C4 (balcones y un perrito abajo); sin botones de “Acércate”", s: "" },
+      { t: "Libro túnel de capas (D2) con nube colgada que cae al cortar los hilos o sube", s: "" },
+      { t: "Transición acordeón de papel al elegir en el libro (E4)", s: "" },
+      { t: "Audio sonando: solo un icono animado pequeño; salir = mantener presionada la ✕ (E2)", s: "" },
+      { t: "Foto: obturador de pétalos (F2); polaroid grande que se voltea y se abre como tarjeta de Instagram, QR pequeño al lado (F3/F4)", s: "" },
+      { t: "Encuesta con fichas de caras, texto tranquilo y sin nube (G1)", s: "" },
+      { t: "Ajustes con pestañas/marcapáginas (B5) y banderines de idioma: al tomar uno, el otro cae (H1)", s: "" },
+      { t: "Cards de cartón tipo Instagram para elegir ropa y ver las fotos del día (B2)", s: "" }
+    ]},
+    { id: "C8", title: "Interactividad y movimiento", items: [
+      { t: "Mantener presionado con anillo de progreso para confirmar (B1)", s: "" },
+      { t: "Levantar la mano / agacharse para participar en la historia y en la foto (B4)", s: "" },
+      { t: "Mano en el aire: tomar algo de un lado y llevarlo a otro, sin rastro visible (B7)", s: "" },
+      { t: "Silueta guía sutil que se colorea desde el contorno al quedarse quieto en el sitio (E3, H3)", s: "" },
+      { t: "Marcas de distancia en el piso (olas de papel) que cambian durante la historia (E1)", s: "" },
+      { t: "Ventana acuática con burbujas, mar y cangrejos azules (B3)", s: "" },
+      { t: "Historias en papercraft 3D / vóxeles: figuras que se acercan despacio y giran alrededor, como una caminata falsa (E6)", s: "" }
     ]}
   ],
   entries: [
+    { date: "2026-12-02", title: "Iguana en papercraft 3D y decisiones de la galería", tags: ["C7", "C8", "diseño"],
+      body: "<p><b>Iguana papercraft</b>: el mismo modelo low-poly, ahora con el shader <code>MM/Papercraft</code>. Cada pieza (un cuadrilátero) tiene un tinte un poco distinto, como pliegos de papel diferentes. Las aristas llevan un pliegue claro (coordenadas baricéntricas; la diagonal interna de cada pieza no se marca), hay grano de papel y una luz envolvente que deja las sombras pastel. Tiene menos caras y más grandes, en salvia, crema, coral y mantequilla, con mejillas rosadas. Es opaco y sin texturas, así que en el HP cuesta lo mismo que antes.</p><p><b>Lo que elegiste de la galería</b>:</p><ul><li><b>Sí</b>: A1–A6 (blur falso por rendimiento y brillo sutil), B1, B2 (cards de cartón tipo Instagram para ropa y fotos del día), B3 (ventana acuática), B4 (interactuar levantando la mano o agachándose), B5 (solo para ajustes), B6 (combinarlo con otros botones), C2, C3, C4, D2, E1, E3, E4, F2, G1, H1.</li><li><b>Cambiar</b>: B7 (sin rastro de la mano; idea: tomar algo y llevarlo a otro lado), C1 (más corales y peces, que se muevan al acercarse, se dispersa desde el centro al tocar, sin botón “Acércate”), E2 (solo un icono animado de audio, pequeño, y salir manteniendo la ✕), F4 (QR pequeño junto a la polaroid, sin paso extra), H3 (silueta que se colorea desde el contorno, sin tres puntos).</li><li><b>Notas</b>: E6, las historias pueden ser papercraft 3D o vóxeles que se acercan despacio. F3, polaroid grande que se voltea y se abre como tarjeta para compartir.</li><li><b>No</b>: E5, G2, G3, H2.</li></ul><p>Todo quedó como tareas en C7 (interfaz) y C8 (interactividad).</p>",
+      shots: ["shots/c7-iguana.png"] },
     { date: "2026-12-02", title: "Interfaz de papel: portal, libro pop-up y nubes", tags: ["C7", "diseño"],
       body: "<p><b>Atracción</b>: un portal de 5 capas de papel recortado (pasteles del Caribe) con sombra, bisel y grano horneados en el PNG. Entra como escenografía, respira, y las capas se mueven con <b>paralaje según dónde está la cabeza</b> de la persona. Abajo hay olas de papel y mariposas. Para empezar basta tocar cualquier parte; un anillo de vidrio late como invitación, casi sin texto.</p><p><b>Elegir experiencia</b>: un <b>libro pop-up 3D</b> abajo, con cámara en perspectiva superpuesta. Tiene páginas curvas que se hunden en el lomo, grosor y sombra. Las figuras de papel se levantan con bisagra y rebote, y se mecen como marionetas (shader de vértices). Al deslizar o tocar las flechas, las figuras se pliegan y <b>la hoja gira curvándose como papel</b>. Tocar el libro elige. Arriba, <b>nubes de papel a todo lo ancho</b> en movimiento constante, con el título y la descripción en Fredoka (fuente OFL redondeada).</p><p><b>Diseño de espejo</b>: según guías de kioscos (alcance de 38–122 cm del piso) y estudios de espejos de prueba (controles alrededor del cuerpo, no encima), el centro queda libre para la persona. La información va arriba, en la nube, y los controles son pequeños, de vidrio pastel, en <b>rieles laterales</b> a la altura de la mano. La historia ahora usa subtítulos de película abajo.</p><p><b>Táctil en el HP</b>: en X11 los toques llegan a Unity por la entrada clásica, pero no a UI Toolkit. Si un toque no produce un evento de interfaz, el kiosco busca el botón bajo el dedo y lo activa. Probado en persona.</p><p>En el HP: 30 fps en el libro, incluso al pasar página. Panel Mago de Oz: botones nuevos ‹ Página / Elegir / Página ›.</p><p><a href=\"galeria.html\"><b>→ Galería de ideas de interfaz</b></a>: 35 maquetas animadas con su técnica en Unity y su costo. Responde por ID (A2 sí, C1 cambiar…).</p>",
       shots: ["shots/c7-papel.png"] },

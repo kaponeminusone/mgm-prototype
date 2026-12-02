@@ -44,26 +44,27 @@ namespace MM
         // ---------------- construcción ----------------
         void Build()
         {
-            var green = new Color(0.33f, 0.70f, 0.33f);
-            var belly = new Color(0.70f, 0.85f, 0.45f);
-            var dark = new Color(0.20f, 0.48f, 0.27f);
-            var orange = new Color(0.96f, 0.56f, 0.18f);
-            var crest = new Color(0.88f, 0.82f, 0.32f);
-            var white = new Color(0.98f, 0.97f, 0.92f);
-            var black = new Color(0.08f, 0.08f, 0.1f);
+            // paleta pastel de papel (papercraft): salvia, crema, coral, mantequilla
+            var green = new Color(0.55f, 0.80f, 0.58f);
+            var belly = new Color(0.96f, 0.93f, 0.78f);
+            var dark = new Color(0.40f, 0.66f, 0.50f);
+            var orange = new Color(0.98f, 0.64f, 0.52f);
+            var crest = new Color(0.99f, 0.86f, 0.52f);
+            var white = new Color(0.99f, 0.98f, 0.95f);
+            var black = new Color(0.22f, 0.24f, 0.33f);
 
             _root = new GameObject("Iguana").transform;
             _root.SetParent(transform, false);
             _body = LowPoly.Pivot("body", _root, new Vector3(0, 0.42f, 0));
-            _torso = LowPoly.Part("torso", _body, LowPoly.Ellipsoid(new Vector3(0.62f, 0.26f, 0.30f), 10, 6, green, belly), Vector3.zero, Vector3.zero);
+            _torso = LowPoly.Part("torso", _body, LowPoly.Ellipsoid(new Vector3(0.62f, 0.26f, 0.30f), 8, 5, green, belly), Vector3.zero, Vector3.zero);
 
             _head = LowPoly.Pivot("head", _body, new Vector3(0.58f, 0.10f, 0));
-            LowPoly.Part("neck", _head, LowPoly.Ellipsoid(new Vector3(0.18f, 0.17f, 0.18f), 8, 5, green, belly), new Vector3(0.02f, 0, 0), Vector3.zero);
-            LowPoly.Part("skull", _head, LowPoly.Ellipsoid(new Vector3(0.28f, 0.18f, 0.19f), 9, 6, green, belly), new Vector3(0.20f, 0.05f, 0), new Vector3(0, 0, -8));
-            LowPoly.Part("snout", _head, LowPoly.Ellipsoid(new Vector3(0.16f, 0.10f, 0.13f), 8, 5, green, belly), new Vector3(0.42f, 0.0f, 0), new Vector3(0, 0, -4));
+            LowPoly.Part("neck", _head, LowPoly.Ellipsoid(new Vector3(0.18f, 0.17f, 0.18f), 6, 4, green, belly), new Vector3(0.02f, 0, 0), Vector3.zero);
+            LowPoly.Part("skull", _head, LowPoly.Ellipsoid(new Vector3(0.28f, 0.18f, 0.19f), 7, 4, green, belly), new Vector3(0.20f, 0.05f, 0), new Vector3(0, 0, -8));
+            LowPoly.Part("snout", _head, LowPoly.Ellipsoid(new Vector3(0.16f, 0.10f, 0.13f), 6, 4, green, belly), new Vector3(0.42f, 0.0f, 0), new Vector3(0, 0, -4));
             foreach (var z in new[] { 0.16f, -0.16f })
             {
-                LowPoly.Part("cheek", _head, LowPoly.Ellipsoid(new Vector3(0.07f, 0.07f, 0.03f), 7, 4, new Color(0.78f, 0.88f, 0.60f), new Color(0.78f, 0.88f, 0.60f)), new Vector3(0.12f, -0.03f, z), Vector3.zero);
+                LowPoly.Part("cheek", _head, LowPoly.Ellipsoid(new Vector3(0.07f, 0.07f, 0.03f), 7, 4, new Color(0.98f, 0.78f, 0.72f), new Color(0.98f, 0.78f, 0.72f)), new Vector3(0.12f, -0.03f, z), Vector3.zero);
                 var eye = LowPoly.Pivot("eye", _head, new Vector3(0.28f, 0.13f, z * 0.92f));
                 LowPoly.Part("white", eye, LowPoly.Ellipsoid(new Vector3(0.075f, 0.075f, 0.06f), 8, 5, white, white), Vector3.zero, Vector3.zero);
                 LowPoly.Part("pupil", eye, LowPoly.Ellipsoid(new Vector3(0.04f, 0.045f, 0.03f), 6, 4, black, black), new Vector3(0.03f, 0.005f, z > 0 ? 0.045f : -0.045f), Vector3.zero);
@@ -84,7 +85,7 @@ namespace MM
             for (int i = 0; i < 4; i++)
             {
                 var leg = LowPoly.Pivot("leg" + i, _body, legPos[i]);
-                LowPoly.Part("upper", leg, LowPoly.Ellipsoid(new Vector3(0.075f, 0.17f, 0.075f), 6, 4, green, green), new Vector3(0, -0.13f, 0), Vector3.zero);
+                LowPoly.Part("upper", leg, LowPoly.Ellipsoid(new Vector3(0.075f, 0.17f, 0.075f), 5, 3, green, green), new Vector3(0, -0.13f, 0), Vector3.zero);
                 LowPoly.Part("foot", leg, LowPoly.Ellipsoid(new Vector3(0.12f, 0.04f, 0.085f), 6, 3, dark, dark), new Vector3(0.06f, -0.29f, 0), Vector3.zero);
                 _legs[i] = leg;
             }
@@ -96,7 +97,7 @@ namespace MM
                 float len = 0.25f * (1f - i * 0.045f);
                 float rad = 0.17f * (1f - i / 10.5f);
                 var seg = LowPoly.Pivot("tail" + i, parent, pos);
-                LowPoly.Part("t", seg, LowPoly.Ellipsoid(new Vector3(len * 0.62f, rad, rad), 7, 4, i % 2 == 0 ? green : dark, belly), new Vector3(-len * 0.5f, 0, 0), Vector3.zero);
+                LowPoly.Part("t", seg, LowPoly.Ellipsoid(new Vector3(len * 0.62f, rad, rad), 6, 3, i % 2 == 0 ? green : dark, belly), new Vector3(-len * 0.5f, 0, 0), Vector3.zero);
                 _tail[i] = seg;
                 parent = seg;
                 pos = new Vector3(-len * 0.92f, 0, 0);

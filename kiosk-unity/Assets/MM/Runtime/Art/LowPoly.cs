@@ -3,13 +3,26 @@ using UnityEngine;
 
 namespace MM
 {
-    /// <summary>Generador de mallas low-poly con sombreado plano y color por vértice.</summary>
+    /// <summary>
+    /// Generador de mallas low-poly con estilo papercraft: caras separadas (sombreado plano), color por vértice con un
+    /// tinte distinto por pieza de papel, coordenadas baricéntricas en uv y máscara de aristas en uv2 para que el shader
+    /// MM/Papercraft dibuje los pliegues (pero no la diagonal que parte cada cuadrilátero en dos triángulos).
+    /// </summary>
     public static class LowPoly
     {
         static Material _mat;
-        public static Material Mat => _mat != null ? _mat : (_mat = new Material(Shader.Find("MM/FlatLit")));
+        public static Material Mat => _mat != null ? _mat : (_mat = new Material(Shader.Find("MM/Papercraft")));
 
-        /// <summary>Elipsoide facetado. Los triángulos bajo y=bellyY usan el color del vientre.</summary>
+        /// <summary>Variación leve de color por pieza: papeles de distintos pliegos.</summary>
+        static Color Jitter(Color c, int seed)
+        {
+            uint h = (uint)(seed * 2654435761u);
+            float a = ((h & 0xFF) / 255f - 0.5f) * 0.12f;
+            float b = (((h >> 8) & 0xFF) / 255f - 0.5f) * 0.035f;
+            return new Color(Mathf.Clamp01(c.r + a + b), Mathf.Clamp01(c.g + a), Mathf.Clamp01(c.b + a - b), c.a);
+        }
+
+        /// <summary>Elipsoide facetado. Las piezas bajo y=bellyY usan el color del vientre.</summary>
         public static Mesh Ellipsoid(Vector3 r, int seg, int rings, Color top, Color belly, float bellyY = -0.15f)
         {
             var pts = new Vector3[(rings + 1) * (seg + 1)];
@@ -28,9 +41,10 @@ namespace MM
                 {
                     Vector3 a = pts[i * (seg + 1) + j], c = pts[(i + 1) * (seg + 1) + j], d = pts[(i + 1) * (seg + 1) + j + 1], e = pts[i * (seg + 1) + j + 1];
                     float cy = (a.y + c.y + d.y + e.y) / 4f / Mathf.Max(0.0001f, r.y);
-                    var col = cy < bellyY ? belly : top;
-                    b.Tri(a, c, d, col, Vector3.zero);
-                    b.Tri(a, d, e, col, Vector3.zero);
+                    var col = Jitter(cy < bellyY ? belly : top, i * 131 + j * 17 + seg);
+                    // la diagonal a–d es interna a la pieza: sin pliegue (máscara 0 en la arista opuesta a c y a e)
+                    b.Tri(a, c, d, col, Vector3.zero, new Vector3(1, 0, 1));
+                    b.Tri(a, d, e, col, Vector3.zero, new Vector3(1, 1, 0));
                 }
             return b.Build("ellipsoid");
         }
@@ -46,8 +60,8 @@ namespace MM
                 float a0 = (float)j / seg * Mathf.PI * 2f, a1 = (float)(j + 1) / seg * Mathf.PI * 2f;
                 var p0 = new Vector3(Mathf.Cos(a0) * radius, 0, Mathf.Sin(a0) * radius);
                 var p1 = new Vector3(Mathf.Cos(a1) * radius, 0, Mathf.Sin(a1) * radius);
-                b.Tri(p0, apex, p1, c, center);
-                b.Tri(p0, p1, Vector3.zero, c * 0.8f, center);
+                b.Tri(p0, apex, p1, Jitter(c, j * 7 + seg), center, Vector3.one);
+                b.Tri(p0, p1, Vector3.zero, c * 0.8f, center, Vector3.one);
             }
             return b.Build("cone");
         }
@@ -79,18 +93,23 @@ namespace MM
             readonly List<Vector3> _v = new List<Vector3>();
             readonly List<Vector3> _n = new List<Vector3>();
             readonly List<Color> _c = new List<Color>();
+            readonly List<Vector2> _uv = new List<Vector2>();
+            readonly List<Vector3> _mask = new List<Vector3>();
             readonly List<int> _t = new List<int>();
 
-            public void Tri(Vector3 a, Vector3 b, Vector3 c, Color col, Vector3 center)
+            /// <summary>mask: 1 = dibujar el pliegue en la arista opuesta al 1.er/2.º/3.er vértice.</summary>
+            public void Tri(Vector3 a, Vector3 b, Vector3 c, Color col, Vector3 center, Vector3 mask)
             {
                 var n = Vector3.Cross(b - a, c - a);
                 if (n.sqrMagnitude < 1e-12f) return;
                 n.Normalize();
-                if (Vector3.Dot(n, (a + b + c) / 3f - center) < 0) { (b, c) = (c, b); n = -n; }
+                if (Vector3.Dot(n, (a + b + c) / 3f - center) < 0) { (b, c) = (c, b); n = -n; mask = new Vector3(mask.x, mask.z, mask.y); }
                 int i = _v.Count;
                 _v.Add(a); _v.Add(b); _v.Add(c);
                 _n.Add(n); _n.Add(n); _n.Add(n);
                 _c.Add(col); _c.Add(col); _c.Add(col);
+                _uv.Add(new Vector2(1, 0)); _uv.Add(new Vector2(0, 1)); _uv.Add(new Vector2(0, 0));
+                _mask.Add(mask); _mask.Add(mask); _mask.Add(mask);
                 _t.Add(i); _t.Add(i + 1); _t.Add(i + 2);
             }
 
@@ -100,6 +119,8 @@ namespace MM
                 m.SetVertices(_v);
                 m.SetNormals(_n);
                 m.SetColors(_c);
+                m.SetUVs(0, _uv);
+                m.SetUVs(1, _mask);
                 m.SetTriangles(_t, 0);
                 m.RecalculateBounds();
                 return m;
