@@ -9,7 +9,7 @@ Shader "MM/PaperLit"
         _Color ("Tint", Color) = (1,1,1,1)
         _Back ("Reverso", Color) = (0.96,0.93,0.87,1)
         _LightDir ("Hacia la luz", Vector) = (-0.35,0.8,-0.5,0)
-        _Ambient ("Ambiente", Range(0,1)) = 0.68
+        _Ambient ("Ambiente", Range(0,1)) = 0.86
         _Sway ("Balanceo", Float) = 0
         _SwaySpeed ("Velocidad", Float) = 1.4
         _Phase ("Fase", Float) = 0

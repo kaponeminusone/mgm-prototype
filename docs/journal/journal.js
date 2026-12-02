@@ -1,5 +1,5 @@
 window.__journal({
-  updated: "2026-12-02 · Iguana papercraft 3D · decisiones de la galería",
+  updated: "2026-12-02 · Historias con ritmo, Iguanas y vueltiao, 4 bienvenidas · papel 1:1 con la galería",
   milestones: [
     { id: "C1", title: "Entorno Unity y cámara", items: [
       { t: "Repositorio git + LFS", s: "d" },
@@ -40,7 +40,8 @@ window.__journal({
       { t: "Entorno que avanza hacia la cámara y se abre a los lados", s: "d" },
       { t: "Las tres experiencias elegibles en la sesión", s: "d" },
       { t: "Voz natural (Piper) en lugar de la voz de Windows", s: "" },
-      { t: "Historia más lenta: cada elemento llega, casi se detiene ~1 s mientras se narra lo suyo y luego sigue", s: "" },
+      { t: "Historia más lenta: cada elemento llega, casi se detiene ~1 s mientras se narra lo suyo y luego sigue", s: "d" },
+      { t: "Historia nueva “Iguanas y vueltiao”: la iguana cae del árbol; sombrero 3D que se lanza, se quita y se pone con la mano; luego foto", s: "d" },
       { t: "Texto como subtítulo de película (abajo, centrado, 1–2 líneas)", s: "d" },
       { t: "Futuro: historia interactiva tipo Just Dance (la mano en una zona en el momento justo hace aparecer la escena; si no, sigue sola)", s: "" }
     ]},
@@ -64,12 +65,14 @@ window.__journal({
       { t: "Diseño de espejo: centro libre para la persona, controles en rieles laterales", s: "d" },
       { t: "Shader de papel: sombreado por ángulo, reverso y balanceo de marioneta", s: "d" },
       { t: "Iguana en papercraft 3D: piezas con tinte propio, pliegues, grano, paleta pastel", s: "d" },
-      { t: "Paletas A1–A3 y papel con sombra suave entre capas (A5)", s: "" },
+      { t: "Papel 1:1 con la galería: sombras CSS (contacto + ambiente, cálidas, hacia abajo), sin bisel, grano, contorno blanco (A5)", s: "d" },
+      { t: "Bienvenidas C1–C4 en Unity (arrecife 1:1, teatrino, jardín, balcones) que rotan", s: "d" },
       { t: "Vidrio con blur falso y brillo sutil, sin destello que barre (A6, B6)", s: "" },
       { t: "Atracción: variantes C1 (portal de corales y peces que se mueven al acercarse; se dispersa desde el centro al tocar), C2 (telón, 2 hileras de banderines, figuritas y confeti al abrir), C3 (flores colombianas como orquídeas; mariposas en halo; más flores con la actividad) y C4 (balcones y un perrito abajo); sin botones de “Acércate”", s: "" },
       { t: "Libro túnel de capas (D2) con nube colgada que cae al cortar los hilos o sube", s: "" },
       { t: "Transición acordeón de papel al elegir en el libro (E4)", s: "" },
-      { t: "Audio sonando: solo un icono animado pequeño; salir = mantener presionada la ✕ (E2)", s: "" },
+      { t: "Audio sonando: icono animado pequeño (E2)", s: "d" },
+      { t: "Salir manteniendo presionada la ✕ (E2)", s: "" },
       { t: "Foto: obturador de pétalos (F2); polaroid grande que se voltea y se abre como tarjeta de Instagram, QR pequeño al lado (F3/F4)", s: "" },
       { t: "Encuesta con fichas de caras, texto tranquilo y sin nube (G1)", s: "" },
       { t: "Ajustes con pestañas/marcapáginas (B5) y banderines de idioma: al tomar uno, el otro cae (H1)", s: "" },
@@ -80,12 +83,15 @@ window.__journal({
       { t: "Levantar la mano / agacharse para participar en la historia y en la foto (B4)", s: "" },
       { t: "Mano en el aire: tomar algo de un lado y llevarlo a otro, sin rastro visible (B7)", s: "" },
       { t: "Silueta guía sutil que se colorea desde el contorno al quedarse quieto en el sitio (E3, H3)", s: "" },
-      { t: "Marcas de distancia en el piso (olas de papel) que cambian durante la historia (E1)", s: "" },
+      { t: "Marcas de distancia en el piso (olas de papel) que cambian durante la historia (E1)", s: "d" },
       { t: "Ventana acuática con burbujas, mar y cangrejos azules (B3)", s: "" },
       { t: "Historias en papercraft 3D / vóxeles: figuras que se acercan despacio y giran alrededor, como una caminata falsa (E6)", s: "" }
     ]}
   ],
   entries: [
+    { date: "2026-12-02", title: "Historias con ritmo, Iguanas y vueltiao, 4 bienvenidas y papel 1:1", tags: ["C5", "C7", "C8"],
+      body: "<p><b>Historias</b>: el motor ahora funciona por datos. En cada fragmento un protagonista llega frenando, se detiene a un lado de la persona mientras se narra lo suyo y luego pasa hacia la cámara. El resto del entorno vuela más lento. Subtítulos de película, icono de audio pequeño y olas de papel abajo que marcan dónde pararse (se tiñen de verde si estás en el sitio). Las voces se regeneraron: el script de PowerShell se leía como ANSI y los acentos salían mal.</p><p><b>Iguanas y vueltiao</b> (4.ª página del libro): la iguana papercraft <b>cae de sorpresa</b> desde arriba, rebota y se queda contigo. Un <b>sombrero vueltiao en papercraft 3D</b> llega girando y al final te lo lanzan a la cabeza. Te lo quitas acercando la mano a la cabeza y te lo pones subiéndolo por encima (o tocándolo en la pantalla). Al ponértelo otra vez aparece “¡Posa con tu sombrero!” y, si aceptaste la foto, empieza la cuenta.</p><p><b>Bienvenidas</b> (rotan en cada atracción, o se fijan con <code>attractScene</code>): C1 arrecife, C2 teatrino (telón que se abre, dos hileras de banderines, figuritas y confeti), C3 jardín (orquídea Cattleya, heliconias, buganvilla; mariposas en halo alrededor de la cabeza; brotan más flores con el movimiento) y C4 balcones (fachadas pop-up y un perrito que menea la cola). Al tocar, la escena se dispersa.</p><p><b>Papel 1:1 con la galería</b>: las sombras ahora son las mismas de las maquetas, dos <code>drop-shadow</code> hacia abajo en tono cálido (contacto + ambiente, escaladas de 270 a 1080 px), sin bisel ni brillos, con grano fino y contorno blanco en las piezas. C1 replica la maqueta: sus colores, el hueco con la misma fórmula, cerrado a 0.34 sin nadie y abriéndose con rebote, vaivén de ±1.6°, peces low-poly, algas y burbujas. En el HP todo corre a ~30 fps.</p>",
+      shots: ["shots/c7-escenas.png"] },
     { date: "2026-12-02", title: "Iguana en papercraft 3D y decisiones de la galería", tags: ["C7", "C8", "diseño"],
       body: "<p><b>Iguana papercraft</b>: el mismo modelo low-poly, ahora con el shader <code>MM/Papercraft</code>. Cada pieza (un cuadrilátero) tiene un tinte un poco distinto, como pliegos de papel diferentes. Las aristas llevan un pliegue claro (coordenadas baricéntricas; la diagonal interna de cada pieza no se marca), hay grano de papel y una luz envolvente que deja las sombras pastel. Tiene menos caras y más grandes, en salvia, crema, coral y mantequilla, con mejillas rosadas. Es opaco y sin texturas, así que en el HP cuesta lo mismo que antes.</p><p><b>Lo que elegiste de la galería</b>:</p><ul><li><b>Sí</b>: A1–A6 (blur falso por rendimiento y brillo sutil), B1, B2 (cards de cartón tipo Instagram para ropa y fotos del día), B3 (ventana acuática), B4 (interactuar levantando la mano o agachándose), B5 (solo para ajustes), B6 (combinarlo con otros botones), C2, C3, C4, D2, E1, E3, E4, F2, G1, H1.</li><li><b>Cambiar</b>: B7 (sin rastro de la mano; idea: tomar algo y llevarlo a otro lado), C1 (más corales y peces, que se muevan al acercarse, se dispersa desde el centro al tocar, sin botón “Acércate”), E2 (solo un icono animado de audio, pequeño, y salir manteniendo la ✕), F4 (QR pequeño junto a la polaroid, sin paso extra), H3 (silueta que se colorea desde el contorno, sin tres puntos).</li><li><b>Notas</b>: E6, las historias pueden ser papercraft 3D o vóxeles que se acercan despacio. F3, polaroid grande que se voltea y se abre como tarjeta para compartir.</li><li><b>No</b>: E5, G2, G3, H2.</li></ul><p>Todo quedó como tareas en C7 (interfaz) y C8 (interactividad).</p>",
       shots: ["shots/c7-iguana.png"] },

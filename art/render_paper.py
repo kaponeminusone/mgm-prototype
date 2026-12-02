@@ -49,25 +49,53 @@ def grain(a, amount=0.035, seed=0):
     return 1 + amount * (0.7 * n + 0.6 * fib)
 
 
-def paper_layer(shape_mask, color, shadow=(10, 14), shadow_blur=14, shadow_alpha=0.32, bevel=6, seed=0):
-    """De una máscara (L, 0..255) a una capa de papel RGBA: sombra proyectada fuera de la forma, bisel y grano."""
-    w, h = shape_mask.size
+# Sombras como en la galería (CSS drop-shadow, medidas en px de la maqueta de 270 px de ancho):
+# (desplazamiento y, desenfoque CSS, opacidad). El desenfoque CSS equivale a una gaussiana de sigma = blur/2.
+SHADOW = {
+    "ring":  [(3, 2, .22), (10, 12, .18)],   # capas del portal (C1)
+    "pl":    [(2, 1.5, .20), (8, 9, .15)],   # capas y figuras de papel
+    "piece": [(4, 4, .26)],                  # arte recortado
+    "cloud": [(8, 12, .24)],                 # nubes
+}
+TONE = {"warm": (86, 56, 36), "sea": (40, 60, 80), "rose": (86, 40, 50)}
+
+
+def shadow_under(rgba, k, style="pl", tone="warm"):
+    """Pone debajo de una imagen RGBA las sombras de 'style' (escaladas por k = px de textura por px de maqueta)."""
+    a = rgba.getchannel("A")
+    w, h = rgba.size
+    total = np.zeros((h, w), np.float32)
+    for dy, blur, op in SHADOW[style]:
+        sh = Image.new("L", (w, h), 0)
+        sh.paste(a, (0, int(round(dy * k))))
+        sigma = max(0.5, blur / 2 * k)
+        arr = np.asarray(sh.filter(ImageFilter.GaussianBlur(sigma)), np.float32) / 255 * op
+        total = 1 - (1 - total) * (1 - arr)
+    col = np.array(TONE[tone], np.float32) / 255
+    shadow = np.dstack([np.broadcast_to(col, (h, w, 3)), total])
+    sh_img = Image.fromarray((shadow * 255).astype(np.uint8), "RGBA")
+    return Image.alpha_composite(sh_img, rgba)
+
+
+def flat(shape_mask, color, seed=0, grain_amount=0.035):
+    """Papel plano: color + grano fino (sin bisel ni brillos, como la galería)."""
     m = np.asarray(shape_mask, np.float32) / 255
-    # bisel: luz desde arriba-izquierda según el gradiente de la máscara suavizada
-    soft = np.asarray(shape_mask.filter(ImageFilter.GaussianBlur(bevel)), np.float32) / 255
-    gy, gx = np.gradient(soft)
-    light = (-gx * 0.7 - gy * 0.7) * bevel * 2.2
     base = np.array(rgb(color), np.float32)[None, None, :] / 255
-    col = base * grain(m, seed=seed)[..., None] * (1 + light[..., None] * 0.9)
-    # sombra: máscara desplazada y difuminada, solo donde no hay papel
-    sh = Image.new("L", (w, h), 0)
-    sh.paste(shape_mask, shadow)
-    sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(shadow_blur)), np.float32) / 255 * shadow_alpha
-    alpha = m + sh * (1 - m)
-    shadow_rgb = np.array(rgb("#2A3550"), np.float32) / 255
-    out_rgb = (col * m[..., None] + shadow_rgb * (sh * (1 - m))[..., None]) / np.maximum(alpha, 1e-4)[..., None]
-    out = np.dstack([out_rgb.clip(0, 1), alpha.clip(0, 1)])
-    return Image.fromarray((out * 255).astype(np.uint8), "RGBA")
+    col = base * grain(m, amount=grain_amount, seed=seed)[..., None]
+    return Image.fromarray((np.dstack([col.clip(0, 1), m]) * 255).astype(np.uint8), "RGBA")
+
+
+def paper_layer(shape_mask, color, shadow=None, shadow_blur=None, shadow_alpha=None, bevel=None, seed=0,
+                k=2.67, style="pl", tone="warm"):
+    """Capa de papel al estilo de la galería: plana con grano y sombras CSS escaladas (los demás args se ignoran)."""
+    img = flat(shape_mask, color, seed=seed)
+    return shadow_under(img, k, style, tone) if style else img
+
+
+def pad(img, left, top, right, bottom):
+    out = Image.new("RGBA", (img.width + left + right, img.height + top + bottom), (0, 0, 0, 0))
+    out.paste(img, (left, top))
+    return out
 
 
 def mask_from_polys(size, fill_polys=(), cut_polys=(), ss=3, full=False):
@@ -109,7 +137,7 @@ def portal_layers(w=720, h=1280):
                 r = rnd.uniform(8, 20)
                 cuts.append(blob(bx, by, r, r, seed=rnd.randint(0, 999), waves=((3, .02),), n=48))
         m = mask_from_polys((w, h), cut_polys=cuts, full=True)
-        out.append(paper_layer(m, colors[i], shadow=(8 + i * 2, 12 + i * 2), shadow_blur=12 + i * 3, seed=i))
+        out.append(paper_layer(m, colors[i], seed=i, k=2.67, style="ring", tone="sea"))
     return out
 
 
@@ -118,7 +146,7 @@ def bottom_waves(w=720, h=420):
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     for j, (y, col) in enumerate([(h * .18, AQUA[1]), (h * .42, AQUA[3]), (h * .66, MINT)]):
         m = mask_from_polys((w, h), fill_polys=[wave_band(w, y, 18, 2.2 + j * .6, 70 + j, h, h)])
-        img = Image.alpha_composite(img, paper_layer(m, col, shadow=(0, -10), shadow_blur=10, seed=70 + j))
+        img = Image.alpha_composite(img, paper_layer(m, col, seed=70 + j, k=2.67, style="pl", tone="sea"))
     return img
 
 
@@ -129,7 +157,7 @@ def cloud_card(w=900, h=380):
         c.append(blob(x * w, y * h, r * w * .62, r * h * 1.25, seed=int(x * 100), waves=((4, .02),), n=90))
     m = mask_from_polys((w, h), fill_polys=c)
     m = m.filter(ImageFilter.GaussianBlur(2)).point(lambda v: 255 if v > 127 else int(v * 2))
-    return paper_layer(m, CREAM, shadow=(10, 16), shadow_blur=16, shadow_alpha=.25, bevel=10, seed=5)
+    return paper_layer(m, "#FFFDF8", seed=5, k=4, style="cloud")
 
 
 def cloud_band(w=2160, h=460, color=CREAM, base=0.55, seed=0, shadow_alpha=.22):
@@ -144,42 +172,39 @@ def cloud_band(w=2160, h=460, color=CREAM, base=0.55, seed=0, shadow_alpha=.22):
             polys.append(blob(x + off, cy, r * 1.25, r, seed=rnd.randint(0, 9999), waves=((3, .03),), n=70))
         x += r * rnd.uniform(1.3, 1.9)
     m = mask_from_polys((w, h), fill_polys=polys)
-    return paper_layer(m, color, shadow=(0, 14), shadow_blur=14, shadow_alpha=shadow_alpha, bevel=8, seed=seed)
+    return paper_layer(m, color, seed=seed, k=4, style="cloud")
 
 
 def book_page(w=760, h=560, color=CREAM, left=True):
-    """Página del libro pop-up: papel crema con borde de color y sombra hacia el lomo."""
-    m = mask_from_polys((w, h), fill_polys=[[(0, 0), (w, 0), (w, h), (0, h)]])
-    img = paper_layer(m, color, shadow=(0, 0), shadow_blur=1, shadow_alpha=0, bevel=3, seed=11 if left else 12)
-    a = np.asarray(img, np.float32) / 255
+    """Página del libro: degradado de la galería hacia el lomo (#FFFCF6 → #FFF7EC al 78 % → #E9DBC6) y grano."""
     x = np.linspace(0, 1, w)[None, :]
-    spine = (x if not left else 1 - x)  # 0 en el lomo
-    a[..., :3] *= (0.80 + 0.20 * np.clip(spine * 6, 0, 1) ** 0.6)[..., None]
-    # filete pastel en el borde exterior
-    edge = np.zeros((h, w), bool)
-    b = 14
-    edge[:b, :] = edge[-b:, :] = True
-    if left: edge[:, :b] = True
-    else: edge[:, -b:] = True
-    a[edge, :3] = a[edge, :3] * 0 + np.array(rgb(CORAL)) / 255 * 0.95
-    return Image.fromarray((a * 255).astype(np.uint8), "RGBA")
+    t = 1 - x if left else x            # 0 en el borde exterior, 1 en el lomo
+    t = 1 - t if not left else t
+    t = (1 - x) if not left else x      # distancia al borde exterior: 0 afuera, 1 en el lomo
+    c0, c1, c2 = (np.array(rgb(c), np.float32) / 255 for c in ("#FFFCF6", "#FFF7EC", "#E9DBC6"))
+    tt = np.repeat(t, h, axis=0)[..., None]
+    col = np.where(tt < .78, c0 + (c1 - c0) * (tt / .78), c1 + (c2 - c1) * ((tt - .78) / .22))
+    col = col * grain(np.ones((h, w), np.float32), amount=.03, seed=11 if left else 12)[..., None]
+    return Image.fromarray((np.dstack([col.clip(0, 1), np.ones((h, w), np.float32)]) * 255).astype(np.uint8), "RGBA")
 
 
-def paperize(name, border=10, color=None):
-    """Convierte un PNG del arte plano en una pieza de papel recortado: borde blanco, bisel, grano y sombra."""
+def paperize(name, k=4.0):
+    """Pieza recortada como en la galería: arte con saturate(.7) brightness(1.07), contorno blanco de 1.3 px de
+    maqueta y drop-shadow(0 4px 4px rgba(86,56,36,.26)), todo escalado por k."""
     src = Image.open(ART / f"{name}.png").convert("RGBA")
-    pad = border * 4
-    w, h = src.width + pad * 2, src.height + pad * 2
-    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    canvas.paste(src, (pad, pad), src)
-    a = canvas.getchannel("A")
-    dil = a.filter(ImageFilter.GaussianBlur(border * .55)).point(lambda v: 255 if v > 18 else 0).filter(ImageFilter.GaussianBlur(1.2))
-    back = paper_layer(dil, color or "#FFFFFF", shadow=(6, 9), shadow_blur=9, shadow_alpha=.30, bevel=4, seed=hash(name) % 999)
-    # el dibujo original con un poco de grano encima del papel blanco
-    arr = np.asarray(canvas, np.float32) / 255
-    arr[..., :3] *= grain(arr[..., 3], amount=0.025, seed=3)[..., None]
-    front = Image.fromarray((arr.clip(0, 1) * 255).astype(np.uint8), "RGBA")
-    return Image.alpha_composite(back, front)
+    arr = np.asarray(src, np.float32) / 255
+    lum = (arr[..., :3] @ np.array([.299, .587, .114], np.float32))[..., None]
+    arr[..., :3] = np.clip((lum + (arr[..., :3] - lum) * .7) * 1.07, 0, 1)
+    arr[..., :3] *= grain(arr[..., 3], amount=.025, seed=3)[..., None]
+    art = Image.fromarray((arr.clip(0, 1) * 255).astype(np.uint8), "RGBA")
+    p = int(4 * k + 3 * 2 * k) + 4
+    art = pad(art, p, p, p, p + int(4 * k))
+    a = art.getchannel("A")
+    ring = int(round(1.3 * k))
+    dil = a.filter(ImageFilter.MaxFilter(ring * 2 + 1)).filter(ImageFilter.GaussianBlur(.8))
+    white = flat(dil, "#FFFFFF", seed=7, grain_amount=.015)
+    piece = Image.alpha_composite(white, art)
+    return shadow_under(piece, k, "piece", "warm")
 
 
 def main():
@@ -190,7 +215,7 @@ def main():
     made["waves"] = bottom_waves()
     made["cloud_card"] = cloud_card()
     made["cloud_band_back"] = cloud_band(color=LILAC, base=.62, seed=21, shadow_alpha=.15)
-    made["cloud_band_front"] = cloud_band(color=CREAM, base=.50, seed=22)
+    made["cloud_band_front"] = cloud_band(color="#FFFDF8", base=.50, seed=22)
     made["page_left"] = book_page(left=True)
     made["page_right"] = book_page(left=False)
     for n in ["castle", "galleon", "cannon", "cloud", "drum", "palm", "hat", "maracas", "flowers", "butterfly",

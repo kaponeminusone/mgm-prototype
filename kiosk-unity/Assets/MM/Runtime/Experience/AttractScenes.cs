@@ -83,6 +83,21 @@ namespace MM
         }
 
         /// <summary>Escala uniforme para que el sprite mida 'h' unidades de alto.</summary>
+        static UnityEngine.Sprite _solid;
+        /// <summary>Cuadrado blanco sólido de 1×1 unidad (sin margen ni esquinas redondeadas).</summary>
+        protected static UnityEngine.Sprite Solid
+        {
+            get
+            {
+                if (_solid != null) return _solid;
+                var t = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+                var px = new Color32[16];
+                for (int i = 0; i < 16; i++) px[i] = new Color32(255, 255, 255, 255);
+                t.SetPixels32(px); t.Apply();
+                return _solid = UnityEngine.Sprite.Create(t, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+            }
+        }
+
         protected static float ScaleFor(SpriteRenderer r, float h) => r.sprite != null ? h / r.sprite.bounds.size.y : 1f;
 
         protected bool Head(out Vector3 p)
@@ -99,89 +114,129 @@ namespace MM
     }
 
     // =====================================================================================================
-    /// <summary>C1 · Arrecife: capas de mar con corales y algas; peces que nadan entre capas y se agitan al
-    /// acercarse alguien (el portal se abre); al tocar, todo se dispersa desde el centro.</summary>
+    /// <summary>C1 · Arrecife (1:1 con la galería): 5 capas de papel (durazno → rosa → aguas) cerradas a 0.34 cuando
+    /// no hay nadie y que se abren con rebote al acercarse alguien; vaivén de ±1.6°; peces low-poly que nadan encima
+    /// (más rápido con alguien delante), algas que se mecen ±7° abajo y burbujas que suben. Al tocar, se dispersa.</summary>
     public class ReefScene : AttractScene
     {
         public override string Name => "arrecife";
-        class Fish { public Transform T; public SpriteRenderer R; public float Y, Speed, Phase, Dir, Size, Depth; }
-        readonly List<(SpriteRenderer r, float depth)> _layers = new List<(SpriteRenderer, float)>();
+        static readonly string[] RingHex = { "#7FC3D3", "#9FD6DE", "#BFE6EA", "#F7C6C0", "#FFE3B8" };   // reef_0 (frente) … reef_4
+        class Layer { public Transform T; public SpriteRenderer R; public int I; public float Open; }
+        class Fish { public Transform T; public SpriteRenderer R; public float Y, Speed, Phase, X; }
+        readonly List<Layer> _layers = new List<Layer>();
         readonly List<Fish> _fish = new List<Fish>();
-        readonly List<(Transform t, float x, float speed, float phase)> _bubbles = new List<(Transform, float, float, float)>();
-        float _px;
+        readonly List<(Transform t, float x, float h, float phase)> _weeds = new List<(Transform, float, float, float)>();
+        readonly List<(SpriteRenderer r, float x, float size, float dur, float phase)> _bubbles = new List<(SpriteRenderer, float, float, float, float)>();
+
+        static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
 
         protected override void Build()
         {
-            for (int i = 4; i >= 0; i--)
+            var dot = Solid;
+            for (int i = 4; i >= 0; i--)   // de la interna (abajo) a la del frente (arriba)
             {
-                var r = Sprite($"scene_reef_{i}", (4 - i) * 20);
+                var r = Sprite($"scene_reef_{i}", (4 - i) * 10);
                 r.transform.localPosition = new Vector3(0, 0, Z - (4 - i) * 0.01f);
-                _layers.Add((r, (5 - i) / 5f));
-            }
-            var rnd = new System.Random(7);
-            for (int i = 0; i < 11; i++)
-            {
-                int kind = i % 4;
-                // los peces nadan entre capas: su orden de dibujo cae entre dos capas
-                int between = rnd.Next(0, 4);
-                var r = Sprite($"scene_fish_{kind}", between * 20 + 10);
-                _fish.Add(new Fish
+                // bordes del mismo color: al encogerse la capa (portal cerrado) siguen tapando la pantalla
+                var b = r.sprite.bounds.size;
+                var edges = new[] { new Vector4(-1, 0, 1, 3), new Vector4(1, 0, 1, 3), new Vector4(0, 1, 3, 1), new Vector4(0, -1, 3, 1) };
+                foreach (var e in edges)
                 {
-                    T = r.transform, R = r, Y = (float)(rnd.NextDouble() * 0.8 - 0.25), Speed = 0.6f + (float)rnd.NextDouble() * 0.7f,
-                    Phase = (float)rnd.NextDouble() * 6.28f, Dir = rnd.Next(2) == 0 ? -1 : 1, Size = kind == 3 ? 0.55f : 0.85f,
-                    Depth = (between + 1) / 5f,
-                });
-                _fish[i].T.localPosition = new Vector3((float)(rnd.NextDouble() - 0.5) * 10f, 0, Z - 0.005f - between * 0.01f);
+                    var go = new GameObject("borde");
+                    go.transform.SetParent(r.transform, false);
+                    var br = go.AddComponent<SpriteRenderer>();
+                    br.sprite = dot; br.sharedMaterial = Mat; br.color = Hex(RingHex[i]); br.sortingOrder = r.sortingOrder;
+                    go.transform.localPosition = new Vector3(e.x * b.x * 0.99f, e.y * b.y * 0.99f, 0);
+                    go.transform.localScale = new Vector3(b.x * e.z / dot.bounds.size.x, b.y * e.w / dot.bounds.size.y, 1);
+                }
+                _layers.Add(new Layer { T = r.transform, R = r, I = i == 0 ? 4 : 4 - i });
             }
-            for (int i = 0; i < 8; i++)
+            for (int k = 0; k < _layers.Count; k++) _layers[k].I = k;   // I: 0 = interna … 4 = frente (como la galería)
+            var rnd = new System.Random(7);
+            for (int i = 0; i < 7; i++)
             {
-                var b = Sprite("dot", 95);
-                b.sprite = Resources.Load<Sprite>("Art/dot");
-                b.color = new Color(1, 1, 1, 0.55f);
-                _bubbles.Add((b.transform, (float)(rnd.NextDouble() - 0.5) * 9f, 0.6f + (float)rnd.NextDouble() * 0.8f, (float)rnd.NextDouble() * 10f));
+                var r = Sprite($"scene_fish_{i % 4}", 70);
+                _fish.Add(new Fish { T = r.transform, R = r, Y = (float)(rnd.NextDouble() * 0.9 - 0.3), Speed = 0.8f + (float)rnd.NextDouble() * 0.6f,
+                                     Phase = (float)rnd.NextDouble() * 6.28f, X = (float)(rnd.NextDouble() - 0.5) * 12f });
+            }
+            // algas abajo: las 4 de la galería y algunas más (más vegetación)
+            var weeds = new[] { new Vector4(4, 130, 0, 0), new Vector4(26, 96, 1, 0), new Vector4(232, 120, 0, 1), new Vector4(212, 84, 2, 0),
+                                new Vector4(60, 70, 2, 1), new Vector4(180, 100, 1, 0), new Vector4(110, 60, 0, 0), new Vector4(250, 90, 1, 1) };
+            foreach (var wv in weeds)
+            {
+                var r = Sprite($"scene_weed_{(int)wv.z}", 60);
+                r.flipX = wv.w > 0.5f;
+                _weeds.Add((r.transform, wv.x, wv.y, (float)rnd.NextDouble() * 3.4f));
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                var r = Sprite("scene_bubble", 65);
+                _bubbles.Add((r, rnd.Next(10, 250), rnd.Next(6, 15), 5f + (float)rnd.NextDouble() * 3f, -i * 0.9f));
             }
         }
 
+        protected override void OnShow() { foreach (var l in _layers) l.Open = 0; }
+
+        // cubic-bezier(.3,1.2,.45,1) aproximado: sube con un poco de rebote
+        static float Overshoot(float x) { x = Mathf.Clamp01(x); return 1 - Mathf.Pow(1 - x, 3) + Mathf.Sin(x * Mathf.PI) * 0.12f; }
+
         protected override void Tick(float dt)
         {
-            float target = Head(out var hp) ? -hp.x / (W * 0.5f) : 0;
-            _px = Mathf.Lerp(_px, target, dt * 2f);
-            float open = Smooth(Present);
-            for (int i = 0; i < _layers.Count; i++)
+            float g = W / 270f;                                    // px de maqueta → unidades de mundo
+            var center = new Vector3(0, (240f - 250f) * g, 0);     // origen de la galería: (135, 250) en 270×480
+            bool open = Present > 0.5f && !Leaving;
+            foreach (var l in _layers)
             {
-                var (r, depth) = _layers[i];
-                float intro = EaseOutBack(Mathf.Clamp01(T * 1.3f - (1 - depth) * 0.4f));
-                float sx = W / r.sprite.bounds.size.x, sy = H / r.sprite.bounds.size.y;
-                // cerrado = el hueco justo; con alguien delante se abre (las capas crecen, las de adelante más)
-                float s = Mathf.Lerp(1.8f, 1.04f, intro) * (1 + open * (0.10f + depth * 0.14f)) * (1 + Mathf.Sin(T * 0.8f + i) * 0.008f);
-                // al tocar: se dispersan desde el centro, primero las de adelante
-                float lv = Smooth(Leave * 1.4f - (1 - depth) * 0.4f);
-                s *= 1 + lv * 1.2f;
-                r.transform.localScale = new Vector3(sx * s, sy * s, 1);
-                r.transform.localPosition = new Vector3(_px * depth * 0.4f, Mathf.Sin(T * 0.6f + i) * 0.05f, r.transform.localPosition.z);
-                r.color = new Color(1, 1, 1, Mathf.Clamp01(intro * 1.5f) * (1 - lv));
+                // abrir: primero el frente (retraso (4−i)·90 ms); cerrar: primero la interna (i·70 ms)
+                float delay = open ? (4 - l.I) * 0.09f : l.I * 0.07f;
+                if (T > delay) l.Open = Mathf.MoveTowards(l.Open, open ? 1 : 0, dt / 1.2f);
+                float k = open ? Overshoot(l.Open) : Smooth(l.Open);
+                float s = Mathf.Lerp(0.34f, 1f, k);
+                float lv = Smooth(Leave * 1.4f - (4 - l.I) * 0.08f);
+                s *= 1 + lv * 1.3f;
+                float sx = W / l.R.sprite.bounds.size.x, sy = H / l.R.sprite.bounds.size.y;
+                l.T.localScale = new Vector3(sx * s, sy * s, 1);
+                var pos = center - center * s;                     // escalar alrededor del centro del hueco
+                l.T.localPosition = new Vector3(pos.x, pos.y, l.T.localPosition.z);
+                l.T.localEulerAngles = new Vector3(0, 0, Mathf.Sin((T + l.I * 1.3f) / 7f * Mathf.PI * 2f) * 1.6f);
+                float a = 1 - lv;
+                l.R.color = new Color(1, 1, 1, a);
+                foreach (Transform c in l.T) { var br = c.GetComponent<SpriteRenderer>(); var col = br.color; col.a = a; br.color = col; }
             }
-            float agit = 1 + open * 1.6f;
+            // peces: cruzan en ~13 s (380 px de maqueta); con alguien delante nadan más rápido
+            float speed = 380f * g / 13f * (1 + Present * 1.2f);
             foreach (var f in _fish)
             {
-                var p = f.T.localPosition;
-                p.x += f.Dir * f.Speed * agit * dt;
-                if (p.x > W * 0.62f) p.x = -W * 0.62f;
-                if (p.x < -W * 0.62f) p.x = W * 0.62f;
-                p.y = f.Y * H * 0.5f + Mathf.Sin(T * 1.6f * agit + f.Phase) * 0.25f;
-                // dispersión: huyen hacia afuera del centro
-                if (Leaving) p += new Vector3(Mathf.Sign(p.x) * 9f, Mathf.Sign(p.y) * 3f, 0) * dt;
+                f.X += f.Speed * speed * dt;
+                if (f.X > W * 0.75f) { f.X = -W * 0.75f; f.Y = Random.Range(-0.3f, 0.6f); }
+                float y = f.Y * H * 0.45f + Mathf.Sin(T * 1.2f + f.Phase) * 8f * g;
+                var p = new Vector3(f.X, y, Z - 0.07f);
+                if (Leaving) p += new Vector3(Mathf.Sign(p.x) * 10f, Mathf.Sign(p.y) * 4f, 0) * Leave;
                 f.T.localPosition = p;
-                float s = ScaleFor(f.R, f.Size * (0.8f + f.Depth * 0.4f));
-                f.T.localScale = new Vector3(s * -f.Dir, s * (1 + Mathf.Sin(T * 6f + f.Phase) * 0.03f), 1);
-                f.R.color = new Color(1, 1, 1, Mathf.Clamp01(T * 1.5f) * (1 - Leave));
+                float sc = ScaleFor(f.R, 24f * 1.5f * g);
+                f.T.localScale = new Vector3(sc, sc, 1);
+                f.R.color = new Color(1, 1, 1, Smooth(T) * (1 - Leave));
             }
-            foreach (var b in _bubbles)
+            foreach (var (t, gx, gh, phase) in _weeds)
             {
-                float y = ((T * b.speed + b.phase) % 6f) / 6f;
-                b.t.localPosition = new Vector3(b.x + Mathf.Sin(T * 2f + b.phase) * 0.2f, -H * 0.45f + y * H * 0.9f, Z - 0.06f);
-                float s = 0.12f + b.speed * 0.08f;
-                b.t.localScale = new Vector3(s, s, 1) * 3f;
+                var r = t.GetComponent<SpriteRenderer>();
+                float h = gh * g;
+                float sc = ScaleFor(r, h) * (1 - Smooth(Leave * 1.5f));
+                float ang = Mathf.Sin((T + phase) / 3.4f * Mathf.PI) * 7f;
+                float a = ang * Mathf.Deg2Rad;
+                var basePos = new Vector3((gx - 135f) * g, -H / 2 - 6f * g, Z - 0.06f);
+                t.localPosition = basePos + new Vector3(-Mathf.Sin(a) * h * 0.5f, Mathf.Cos(a) * h * 0.5f, 0);
+                t.localEulerAngles = new Vector3(0, 0, ang);
+                t.localScale = new Vector3(sc, sc, 1);
+            }
+            foreach (var (r, bx, size, dur, phase) in _bubbles)
+            {
+                float k = ((T - phase) % dur) / dur;
+                if (k < 0) k += 1;
+                r.transform.localPosition = new Vector3((bx - 135f + 12f * k) * g, -H / 2 + 20f * g + k * 470f * g, Z - 0.065f);
+                float sc = ScaleFor(r, size * g);
+                r.transform.localScale = new Vector3(sc, sc, 1);
+                r.color = new Color(1, 1, 1, (k < 0.1f ? k / 0.1f : 1 - (k - 0.1f) / 0.9f) * (1 - Leave));
             }
         }
     }
